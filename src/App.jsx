@@ -27,7 +27,7 @@ export default function App() {
   }
 
   return <>
-    <Header cartCount={count}/>
+    <Header cartCount={count} openCart={() => setDrawer(true)}/>
     <main>
       <Routes>
         <Route path="/" element={<Home add={add}/>}/>

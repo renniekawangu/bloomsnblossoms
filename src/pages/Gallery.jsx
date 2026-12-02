@@ -5,8 +5,9 @@ import Photo from '../components/Photo'
 import { WHATSAPP_NUMBER } from '../data'
 import { cloudinaryReady, compressImage, fetchApprovedMemories, uploadMemory } from '../cloudinary'
 
-// Only holds the visitor's own just-submitted photos (URL + text, no image data) so they see them while awaiting approval.
-const MEMORY_KEY = 'blooms-gallery-pending'
+// Holds the visitor's own just-submitted photos (URL + text, no image data) so they appear instantly,
+// even before the site's cached list of shared memories refreshes.
+const MEMORY_KEY = 'blooms-gallery-mine'
 
 export default function Gallery() {
   const photos = [
@@ -21,7 +22,7 @@ export default function Gallery() {
   const [memoryForm, setMemoryForm] = useState({ name:'', message:'' })
   const [memoryFile, setMemoryFile] = useState(null)
   const [memoryPreview, setMemoryPreview] = useState('')
-  const [pending, setPending] = useState(() => {
+  const [mine, setMine] = useState(() => {
     try { return JSON.parse(localStorage.getItem(MEMORY_KEY)) || [] } catch { return [] }
   })
   const [approved, setApproved] = useState([])
@@ -88,10 +89,10 @@ export default function Gallery() {
         message: memoryForm.message,
         photo: url,
         date: new Date().toLocaleDateString(undefined, { day:'numeric', month:'short', year:'numeric' }),
-        approved: false
+        approved: true
       }
-      const next = [memory, ...pending].slice(0, 6)
-      setPending(next)
+      const next = [memory, ...mine].slice(0, 6)
+      setMine(next)
       try { localStorage.setItem(MEMORY_KEY, JSON.stringify(next)) } catch {}
 
       setShared({ name: memory.name })
@@ -107,7 +108,7 @@ export default function Gallery() {
   }
 
   const approvedIds = new Set(approved.map(memory => memory.publicId))
-  const memories = [...pending.filter(memory => !approvedIds.has(memory.publicId)), ...approved]
+  const memories = [...mine.filter(memory => !approvedIds.has(memory.publicId)), ...approved]
   const whatsappNote = shared ? `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(`Hello Blooms n Blossoms! I just shared a memory on your website. Name: ${shared.name}`)}` : ''
 
   return <>
@@ -119,11 +120,11 @@ export default function Gallery() {
     <section className="memory-section section-pad">
       <div className="memory-heading">
         <div><span className="eyebrow">YOUR BLOOMS MOMENT</span><h2>Leave a little<br/><em>memory behind.</em></h2></div>
-        <p>Share a photo from your visit. We'll review it before adding approved memories to our gallery.</p>
+        <p>Share a photo from your visit and it will appear here for everyone to see.</p>
       </div>
 
       {memories.length > 0 && <div className="memory-grid" aria-label="Recently shared memories">
-        {memories.map(memory => <article className="memory-card" key={memory.id}><img src={memory.photo} alt={`Memory from ${memory.name}`} loading="lazy" /><div><strong>{memory.name}</strong><p>{memory.message}</p><small>{memory.date}{memory.approved ? '' : ' · Awaiting approval'}</small></div></article>)}
+        {memories.map(memory => <article className="memory-card" key={memory.id}><img src={memory.photo} alt={`Memory from ${memory.name}`} loading="lazy" /><div><strong>{memory.name}</strong><p>{memory.message}</p><small>{memory.date}</small></div></article>)}
       </div>}
 
       <form className="memory-form" onSubmit={submitMemory}>
@@ -139,7 +140,7 @@ export default function Gallery() {
           <label className="memory-consent"><input type="checkbox" required/><span>I confirm this is my photo and I agree to it being shared with Blooms n Blossoms.</span></label>
           <button className="button button-dark submit-button" type="submit" disabled={!memoryFile || sending}>{sending ? 'Uploading…' : <>Share memory <ArrowRight size={17}/></>}</button>
           {error && <p className="form-hint" role="alert">{error}</p>}
-          {shared && <p className="form-hint"><Check size={15}/> Thank you, {shared.name}! Your memory is with us and will appear once approved. <a href={whatsappNote} target="_blank" rel="noopener noreferrer">Let us know on WhatsApp</a></p>}
+          {shared && <p className="form-hint"><Check size={15}/> Thank you, {shared.name}! Your memory has been shared. <a href={whatsappNote} target="_blank" rel="noopener noreferrer">Let us know on WhatsApp</a></p>}
         </div>
       </form>
     </section>

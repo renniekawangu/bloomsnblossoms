@@ -5,8 +5,8 @@ const PRESET = import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET
 
 export const cloudinaryReady = Boolean(CLOUD && PRESET)
 
-// New uploads get PENDING_TAG. In the Cloudinary Media Library, add APPROVED_TAG to show a photo on the site.
-export const PENDING_TAG = 'memory_pending'
+// Every upload is tagged APPROVED_TAG and shows on the site automatically (no manual approval).
+// To take a photo down, delete it (or remove the tag) in the Cloudinary Media Library.
 export const APPROVED_TAG = 'memory_approved'
 
 // Shrinks the photo before upload: saves Cloudinary storage and visitors' mobile data.
@@ -38,7 +38,7 @@ export async function uploadMemory({ file, name, message }) {
   const body = new FormData()
   body.append('file', file)
   body.append('upload_preset', PRESET)
-  body.append('tags', PENDING_TAG)
+  body.append('tags', APPROVED_TAG)
   body.append('context', `name=${esc(name.slice(0, 60))}|message=${esc(message.slice(0, 300))}`)
   const response = await fetch(`https://api.cloudinary.com/v1_1/${CLOUD}/image/upload`, { method: 'POST', body })
   const data = await response.json().catch(() => ({}))

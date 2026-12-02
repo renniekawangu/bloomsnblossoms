@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
-import { ArrowUpRight, Menu as MenuIcon, X, Flower2, ShoppingBag } from 'lucide-react'
+import { ArrowUpRight, Menu as MenuIcon, X, ShoppingBag } from 'lucide-react'
 
 export default function Header({ cartCount, openCart }) {
   const [open, setOpen] = useState(false)
@@ -11,8 +11,8 @@ export default function Header({ cartCount, openCart }) {
   return <header className="site-header">
     <div className="nav-shell">
       <Link to="/" className="brand" aria-label="Blooms n Blossoms home">
-        <span className="brand-mark"><Flower2 size={23}/></span>
-        <span><strong>blooms n blossoms</strong><small>CAFÉ · NDOLA</small></span>
+        <img className="brand-logo" src="/logo.png" alt="Blooms n Blossoms logo" />
+        <span><strong className="header-cursive-name">Blooms &amp; Blossoms</strong><small>CAFÉ</small></span>
       </Link>
       <nav className={`desktop-nav ${open ? 'mobile-open' : ''}`}>
         {links.map(([label,path]) => <NavLink key={path} to={path} end={path === '/'}>{label}</NavLink>)}

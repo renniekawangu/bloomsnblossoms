@@ -1,11 +1,11 @@
 import { Link } from 'react-router-dom'
-import { Flower2, MapPin, Clock3, Phone, Instagram, Facebook } from 'lucide-react'
+import { MapPin, Clock3, Phone, Instagram, Facebook } from 'lucide-react'
 import { CAFE_LOCATION, OPENING_HOURS } from '../data'
 
 export default function Footer() {
   return <footer className="footer">
     <div className="footer-top">
-      <div className="footer-brand"><span className="brand-mark"><Flower2 size={24}/></span><h2>blooms n blossoms</h2><p>A little taste of happiness.</p></div>
+      <div className="footer-brand"><img className="brand-logo footer-logo" src="/logo.png" alt="Blooms n Blossoms logo" /><h2 className="footer-cursive-name">Blooms &amp; Blossoms</h2><p>A little taste of happiness.</p></div>
       <div><h4>Explore</h4><Link to="/menu">Our menu</Link><Link to="/about">Our story</Link><Link to="/gallery">Gallery</Link></div>
       <div><h4>Visit us</h4><p><MapPin size={15}/> {CAFE_LOCATION}</p><p><Clock3 size={15}/> {OPENING_HOURS}</p><p><Phone size={15}/> Add phone number</p></div>
       <div><h4>Stay connected</h4><p>Follow along for café moments, updates and specials.</p><div className="socials"><a href="#" aria-label="Instagram"><Instagram/></a><a href="#" aria-label="Facebook"><Facebook/></a></div></div>

@@ -3,8 +3,10 @@ import { ArrowRight, Camera, Check, X, ChevronLeft, ChevronRight } from 'lucide-
 import PageHero from '../components/PageHero'
 import Photo from '../components/Photo'
 import { WHATSAPP_NUMBER } from '../data'
+import { cloudinaryReady, compressImage, fetchApprovedMemories, uploadMemory } from '../cloudinary'
 
-const MEMORY_KEY = 'blooms-gallery-memories'
+// Only holds the visitor's own just-submitted photos (URL + text, no image data) so they see them while awaiting approval.
+const MEMORY_KEY = 'blooms-gallery-pending'
 
 export default function Gallery() {
   const photos = [
@@ -19,10 +21,13 @@ export default function Gallery() {
   const [memoryForm, setMemoryForm] = useState({ name:'', message:'' })
   const [memoryFile, setMemoryFile] = useState(null)
   const [memoryPreview, setMemoryPreview] = useState('')
-  const [memories, setMemories] = useState(() => {
+  const [pending, setPending] = useState(() => {
     try { return JSON.parse(localStorage.getItem(MEMORY_KEY)) || [] } catch { return [] }
   })
-  const [shared, setShared] = useState(false)
+  const [approved, setApproved] = useState([])
+  const [shared, setShared] = useState(null)
+  const [sending, setSending] = useState(false)
+  const [error, setError] = useState('')
   const fileRef = useRef(null)
 
   useEffect(() => {
@@ -35,6 +40,12 @@ export default function Gallery() {
     window.addEventListener('keydown', closeOnEscape)
     return () => window.removeEventListener('keydown', closeOnEscape)
   }, [active, photos.length])
+
+  useEffect(() => {
+    let cancelled = false
+    fetchApprovedMemories().then(list => { if (!cancelled) setApproved(list) }).catch(() => {})
+    return () => { cancelled = true }
+  }, [])
 
   useEffect(() => () => {
     if (memoryPreview) URL.revokeObjectURL(memoryPreview)
@@ -62,42 +73,42 @@ export default function Gallery() {
 
   const submitMemory = async event => {
     event.preventDefault()
-    if (!memoryFile) return
+    if (!memoryFile || sending) return
+    if (!cloudinaryReady) { setError('Photo sharing is not set up yet. Please try again later.'); return }
 
-    const reader = new FileReader()
-    reader.onload = async () => {
+    setSending(true)
+    setError('')
+    try {
+      const blob = await compressImage(memoryFile)
+      const { publicId, url } = await uploadMemory({ file: blob, name: memoryForm.name, message: memoryForm.message })
       const memory = {
-        id: Date.now(),
+        id: publicId,
+        publicId,
         name: memoryForm.name,
         message: memoryForm.message,
-        photo: reader.result,
-        date: new Date().toLocaleDateString(undefined, { day:'numeric', month:'short', year:'numeric' })
+        photo: url,
+        date: new Date().toLocaleDateString(undefined, { day:'numeric', month:'short', year:'numeric' }),
+        approved: false
       }
-
-      const next = [memory, ...memories].slice(0, 6)
-      setMemories(next)
+      const next = [memory, ...pending].slice(0, 6)
+      setPending(next)
       try { localStorage.setItem(MEMORY_KEY, JSON.stringify(next)) } catch {}
 
-      const text = `Hello Blooms n Blossoms! I'd love to share a memory from my visit.\nName: ${memory.name}\nMemory: ${memory.message}\nPlease find my photo attached.`
-
-      if (navigator.share && navigator.canShare?.({ files:[memoryFile] })) {
-        try {
-          await navigator.share({ title:'My Blooms n Blossoms memory', text, files:[memoryFile] })
-        } catch (error) {
-          if (error?.name !== 'AbortError') window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer')
-        }
-      } else {
-        window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer')
-      }
-
-      setShared(true)
+      setShared({ name: memory.name })
       setMemoryForm({ name:'', message:'' })
       setMemoryFile(null)
       setMemoryPreview('')
       if (fileRef.current) fileRef.current.value = ''
+    } catch (err) {
+      setError(err?.message || 'Something went wrong. Please try again.')
+    } finally {
+      setSending(false)
     }
-    reader.readAsDataURL(memoryFile)
   }
+
+  const approvedIds = new Set(approved.map(memory => memory.publicId))
+  const memories = [...pending.filter(memory => !approvedIds.has(memory.publicId)), ...approved]
+  const whatsappNote = shared ? `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(`Hello Blooms n Blossoms! I just shared a memory on your website. Name: ${shared.name}`)}` : ''
 
   return <>
     <PageHero title={<>Moments worth<br/><em>savouring.</em></>} text="A peek at the food, spaces and small moments that make us."/>
@@ -112,7 +123,7 @@ export default function Gallery() {
       </div>
 
       {memories.length > 0 && <div className="memory-grid" aria-label="Recently shared memories">
-        {memories.map(memory => <article className="memory-card" key={memory.id}><img src={memory.photo} alt={`Memory from ${memory.name}`} /><div><strong>{memory.name}</strong><p>{memory.message}</p><small>{memory.date} · Shared on this device</small></div></article>)}
+        {memories.map(memory => <article className="memory-card" key={memory.id}><img src={memory.photo} alt={`Memory from ${memory.name}`} loading="lazy" /><div><strong>{memory.name}</strong><p>{memory.message}</p><small>{memory.date}{memory.approved ? '' : ' · Awaiting approval'}</small></div></article>)}
       </div>}
 
       <form className="memory-form" onSubmit={submitMemory}>
@@ -126,8 +137,9 @@ export default function Gallery() {
           <label>Your name<input required name="name" value={memoryForm.name} onChange={updateMemory} placeholder="How should we credit you?" /></label>
           <label>Your memory<textarea required name="message" value={memoryForm.message} onChange={updateMemory} placeholder="A birthday, a coffee date, a quiet afternoon..." rows="4" /></label>
           <label className="memory-consent"><input type="checkbox" required/><span>I confirm this is my photo and I agree to it being shared with Blooms n Blossoms.</span></label>
-          <button className="button button-dark submit-button" type="submit" disabled={!memoryFile}>Share memory <ArrowRight size={17}/></button>
-          {shared && <p className="form-hint"><Check size={15}/> Your memory is ready. If the share sheet did not open, choose WhatsApp and attach your photo manually.</p>}
+          <button className="button button-dark submit-button" type="submit" disabled={!memoryFile || sending}>{sending ? 'Uploading…' : <>Share memory <ArrowRight size={17}/></>}</button>
+          {error && <p className="form-hint" role="alert">{error}</p>}
+          {shared && <p className="form-hint"><Check size={15}/> Thank you, {shared.name}! Your memory is with us and will appear once approved. <a href={whatsappNote} target="_blank" rel="noopener noreferrer">Let us know on WhatsApp</a></p>}
         </div>
       </form>
     </section>

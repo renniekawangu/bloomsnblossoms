@@ -1,0 +1,73 @@
+// Cloudinary client-side helpers for the gallery "memories" feature.
+// Set these two values in .env (locally) and in Vercel → Settings → Environment Variables.
+const CLOUD = import.meta.env.VITE_CLOUDINARY_CLOUD_NAME
+const PRESET = import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET
+
+export const cloudinaryReady = Boolean(CLOUD && PRESET)
+
+// New uploads get PENDING_TAG. In the Cloudinary Media Library, add APPROVED_TAG to show a photo on the site.
+export const PENDING_TAG = 'memory_pending'
+export const APPROVED_TAG = 'memory_approved'
+
+// Shrinks the photo before upload: saves Cloudinary storage and visitors' mobile data.
+export async function compressImage(file, maxSize = 1600, quality = 0.82) {
+  const url = URL.createObjectURL(file)
+  try {
+    const img = await new Promise((resolve, reject) => {
+      const image = new Image()
+      image.onload = () => resolve(image)
+      image.onerror = () => reject(new Error('Could not read that image.'))
+      image.src = url
+    })
+    const scale = Math.min(1, maxSize / Math.max(img.naturalWidth, img.naturalHeight))
+    const canvas = document.createElement('canvas')
+    canvas.width = Math.round(img.naturalWidth * scale)
+    canvas.height = Math.round(img.naturalHeight * scale)
+    canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height)
+    const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', quality))
+    return blob && blob.size < file.size ? blob : file
+  } finally {
+    URL.revokeObjectURL(url)
+  }
+}
+
+// Cloudinary context values must escape "=" and "|".
+const esc = value => String(value).replace(/([=|\\])/g, '\\$1')
+
+export async function uploadMemory({ file, name, message }) {
+  const body = new FormData()
+  body.append('file', file)
+  body.append('upload_preset', PRESET)
+  body.append('tags', PENDING_TAG)
+  body.append('context', `name=${esc(name.slice(0, 60))}|message=${esc(message.slice(0, 300))}`)
+  const response = await fetch(`https://api.cloudinary.com/v1_1/${CLOUD}/image/upload`, { method: 'POST', body })
+  const data = await response.json().catch(() => ({}))
+  if (!response.ok) throw new Error(data?.error?.message || 'Upload failed.')
+  return { publicId: data.public_id, url: imageUrl(data.public_id, data.version, data.format) }
+}
+
+export const imageUrl = (publicId, version, format, width = 800) =>
+  `https://res.cloudinary.com/${CLOUD}/image/upload/f_auto,q_auto,c_limit,w_${width}/v${version}/${publicId}.${format}`
+
+// Needs "Resource list" to be allowed in Cloudinary → Settings → Security → Restricted media types.
+export async function fetchApprovedMemories() {
+  if (!cloudinaryReady) return []
+  const response = await fetch(`https://res.cloudinary.com/${CLOUD}/image/list/${APPROVED_TAG}.json`)
+  if (!response.ok) return []
+  const { resources = [] } = await response.json()
+  return resources
+    .sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
+    .slice(0, 12)
+    .map(r => {
+      const ctx = r.context?.custom ?? r.context ?? {}
+      return {
+        id: r.public_id,
+        publicId: r.public_id,
+        name: ctx.name || 'A Blooms guest',
+        message: ctx.message || '',
+        photo: imageUrl(r.public_id, r.version, r.format),
+        date: new Date(r.created_at).toLocaleDateString(undefined, { day:'numeric', month:'short', year:'numeric' }),
+        approved: true
+      }
+    })
+}

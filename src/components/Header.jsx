@@ -12,7 +12,6 @@ export default function Header({ cartCount, openCart }) {
     <div className="nav-shell">
       <Link to="/" className="brand" aria-label="Blooms n Blossoms home">
         <img className="brand-logo" src="/logo.png" alt="Blooms n Blossoms logo" />
-        <span><strong className="header-cursive-name">Blooms &amp; Blossoms</strong><small>CAFÉ</small></span>
       </Link>
       <nav className={`desktop-nav ${open ? 'mobile-open' : ''}`}>
         {links.map(([label,path]) => <NavLink key={path} to={path} end={path === '/'}>{label}</NavLink>)}

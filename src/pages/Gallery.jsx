@@ -31,16 +31,24 @@ export default function Gallery() {
   const [error, setError] = useState('')
   const fileRef = useRef(null)
 
+  // Guest memories sit in the same grid as the café's own photos. Their details only show in the preview.
+  const approvedIds = new Set(approved.map(memory => memory.publicId))
+  const memories = [...mine.filter(memory => !approvedIds.has(memory.publicId)), ...approved]
+  const items = [
+    ...photos.map(photo => ({ key: photo.file, src: `/images/gallery/${photo.file}`, title: photo.title, detail: photo.detail })),
+    ...memories.map(memory => ({ key: `memory-${memory.publicId}`, src: memory.photo, full: memory.full || memory.photo, isMemory: true, name: memory.name, message: memory.message, date: memory.date }))
+  ]
+
   useEffect(() => {
     if (active === null) return
     const closeOnEscape = event => {
       if (event.key === 'Escape') setActive(null)
-      if (event.key === 'ArrowLeft') setActive(index => (index - 1 + photos.length) % photos.length)
-      if (event.key === 'ArrowRight') setActive(index => (index + 1) % photos.length)
+      if (event.key === 'ArrowLeft') setActive(index => (index - 1 + items.length) % items.length)
+      if (event.key === 'ArrowRight') setActive(index => (index + 1) % items.length)
     }
     window.addEventListener('keydown', closeOnEscape)
     return () => window.removeEventListener('keydown', closeOnEscape)
-  }, [active, photos.length])
+  }, [active, items.length])
 
   useEffect(() => {
     let cancelled = false
@@ -52,7 +60,7 @@ export default function Gallery() {
     if (memoryPreview) URL.revokeObjectURL(memoryPreview)
   }, [memoryPreview])
 
-  const move = direction => setActive(index => (index + direction + photos.length) % photos.length)
+  const move = direction => setActive(index => (index + direction + items.length) % items.length)
 
   const updateMemory = event => setMemoryForm(old => ({ ...old, [event.target.name]: event.target.value }))
 
@@ -81,13 +89,14 @@ export default function Gallery() {
     setError('')
     try {
       const blob = await compressImage(memoryFile)
-      const { publicId, url } = await uploadMemory({ file: blob, name: memoryForm.name, message: memoryForm.message })
+      const { publicId, url, fullUrl } = await uploadMemory({ file: blob, name: memoryForm.name, message: memoryForm.message })
       const memory = {
         id: publicId,
         publicId,
         name: memoryForm.name,
         message: memoryForm.message,
         photo: url,
+        full: fullUrl,
         date: new Date().toLocaleDateString(undefined, { day:'numeric', month:'short', year:'numeric' }),
         approved: true
       }
@@ -107,14 +116,12 @@ export default function Gallery() {
     }
   }
 
-  const approvedIds = new Set(approved.map(memory => memory.publicId))
-  const memories = [...mine.filter(memory => !approvedIds.has(memory.publicId)), ...approved]
   const whatsappNote = shared ? `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(`Hello Blooms n Blossoms! I just shared a memory on your website. Name: ${shared.name}`)}` : ''
 
   return <>
     <PageHero title={<>Moments worth<br/><em>savouring.</em></>} text="A peek at the food, spaces and small moments that make us."/>
     <section className="gallery-grid section-pad">
-      {photos.map((photo,i) => <button className={`gallery-item gallery-${i+1}`} key={photo.file} onClick={() => setActive(i)} aria-label={`View ${photo.title}`}><Photo src={`/images/gallery/${photo.file}`} alt={photo.title} label={photo.title}/><span className="gallery-caption"><strong>{photo.title}</strong><small>View photo</small></span></button>)}
+      {items.map((item,i) => <button className={`gallery-item gallery-${i+1}`} key={item.key} onClick={() => setActive(i)} aria-label={item.isMemory ? 'View guest memory' : `View ${item.title}`}><Photo src={item.src} alt={item.isMemory ? 'Guest memory' : item.title} label={item.isMemory ? 'Guest memory' : item.title}/>{!item.isMemory && <span className="gallery-caption"><strong>{item.title}</strong><small>View photo</small></span>}</button>)}
     </section>
 
     <section className="memory-section section-pad">
@@ -123,9 +130,6 @@ export default function Gallery() {
         <p>Share a photo from your visit and it will appear here for everyone to see.</p>
       </div>
 
-      {memories.length > 0 && <div className="memory-grid" aria-label="Recently shared memories">
-        {memories.map(memory => <article className="memory-card" key={memory.id}><img src={memory.photo} alt={`Memory from ${memory.name}`} loading="lazy" /><div><strong>{memory.name}</strong><p>{memory.message}</p><small>{memory.date}</small></div></article>)}
-      </div>}
 
       <form className="memory-form" onSubmit={submitMemory}>
         <div className="memory-upload" onClick={() => fileRef.current?.click()}>
@@ -140,18 +144,23 @@ export default function Gallery() {
           <label className="memory-consent"><input type="checkbox" required/><span>I confirm this is my photo and I agree to it being shared with Blooms n Blossoms.</span></label>
           <button className="button button-dark submit-button" type="submit" disabled={!memoryFile || sending}>{sending ? 'Uploading…' : <>Share memory <ArrowRight size={17}/></>}</button>
           {error && <p className="form-hint" role="alert">{error}</p>}
-          {shared && <p className="form-hint"><Check size={15}/> Thank you, {shared.name}! Your memory has been shared. <a href={whatsappNote} target="_blank" rel="noopener noreferrer">Let us know on WhatsApp</a></p>}
+          {shared && <p className="form-hint"><Check size={15}/> Thank you, {shared.name}! Your memory has been added to the gallery above. <a href={whatsappNote} target="_blank" rel="noopener noreferrer">Let us know on WhatsApp</a></p>}
         </div>
       </form>
     </section>
 
     {active !== null && <div className="preview-backdrop gallery-backdrop" role="presentation" onMouseDown={() => setActive(null)}>
-      <section className="gallery-preview" role="dialog" aria-modal="true" aria-label={photos[active].title} onMouseDown={e => e.stopPropagation()}>
+      <section className="gallery-preview" role="dialog" aria-modal="true" aria-label={items[active].isMemory ? `Memory from ${items[active].name}` : items[active].title} onMouseDown={e => e.stopPropagation()}>
         <button className="preview-close icon-button" onClick={() => setActive(null)} aria-label="Close gallery"><X/></button>
         <button className="gallery-arrow gallery-prev" onClick={() => move(-1)} aria-label="Previous photo"><ChevronLeft/></button>
-        <img src={`/images/gallery/${photos[active].file}`} alt={photos[active].title}/>
+        <img src={items[active].full || items[active].src} alt={items[active].isMemory ? `Memory from ${items[active].name}` : items[active].title}/>
         <button className="gallery-arrow gallery-next" onClick={() => move(1)} aria-label="Next photo"><ChevronRight/></button>
-        <div className="gallery-preview-caption"><span className="eyebrow">{active + 1} / {photos.length}</span><h2>{photos[active].title}</h2><p>{photos[active].detail}</p></div>
+        <div className="gallery-preview-caption">
+          <span className="eyebrow">{active + 1} / {items.length}</span>
+          {items[active].isMemory
+            ? <><h2>{items[active].name}</h2><p>{items[active].message}</p><small className="gallery-preview-date">Shared {items[active].date}</small></>
+            : <><h2>{items[active].title}</h2><p>{items[active].detail}</p></>}
+        </div>
       </section>
     </div>}
   </>

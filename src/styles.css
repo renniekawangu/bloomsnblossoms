@@ -14,3 +14,6 @@
 .memory-section.section-pad{width:min(1240px,calc(100% - 68px));max-width:1240px;margin:90px auto;padding:70px;box-sizing:border-box}.memory-section .memory-heading{width:100%}.memory-section .memory-form{width:100%;max-width:100%;grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr)}.memory-section .memory-upload{width:100%;min-width:0;min-height:420px}.memory-section .memory-fields{width:100%;min-width:0;padding:38px 42px}.memory-section .memory-fields label,.memory-section .memory-fields input,.memory-section .memory-fields textarea{min-width:0;max-width:100%;width:100%;box-sizing:border-box}
 @media(max-width:900px){.memory-section.section-pad{width:calc(100% - 48px);margin:70px auto;padding:48px 24px}.memory-section .memory-form{grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr)}.memory-section .memory-fields{padding:32px 24px}.memory-section .memory-upload{min-height:360px}}
 @media(max-width:680px){.memory-section.section-pad{width:100%;margin:0;padding:58px 20px}.memory-section .memory-form{grid-template-columns:minmax(0,1fr)}.memory-section .memory-upload{min-height:260px}.memory-section .memory-fields{padding:26px 18px}}
+
+.gallery-preview-date{display:block;margin-top:14px;font-size:10px;text-transform:uppercase;letter-spacing:.8px;color:#9a958a}
+.gallery-preview-caption p{white-space:pre-line;overflow-wrap:anywhere}

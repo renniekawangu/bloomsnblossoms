@@ -43,7 +43,11 @@ export async function uploadMemory({ file, name, message }) {
   const response = await fetch(`https://api.cloudinary.com/v1_1/${CLOUD}/image/upload`, { method: 'POST', body })
   const data = await response.json().catch(() => ({}))
   if (!response.ok) throw new Error(data?.error?.message || 'Upload failed.')
-  return { publicId: data.public_id, url: imageUrl(data.public_id, data.version, data.format) }
+  return {
+    publicId: data.public_id,
+    url: imageUrl(data.public_id, data.version, data.format),
+    fullUrl: imageUrl(data.public_id, data.version, data.format, 1600)
+  }
 }
 
 export const imageUrl = (publicId, version, format, width = 800) =>
@@ -66,6 +70,7 @@ export async function fetchApprovedMemories() {
         name: ctx.name || 'A Blooms guest',
         message: ctx.message || '',
         photo: imageUrl(r.public_id, r.version, r.format),
+        full: imageUrl(r.public_id, r.version, r.format, 1600),
         date: new Date(r.created_at).toLocaleDateString(undefined, { day:'numeric', month:'short', year:'numeric' }),
         approved: true
       }

@@ -12,7 +12,7 @@ export default function Menu({ add }) {
   ), [active, search])
 
   return <>
-    <PageHero eyebrow="SOMETHING FOR EVERY MOOD" title={<>A menu full of<br/><em>little delights.</em></>} text="Take a look around and find something lovely to enjoy."/>
+    <PageHero title={<>A menu full of<br/><em>little delights.</em></>} text="Take a look around and find something lovely to enjoy."/>
     <section className="menu-page section-pad">
       <div className="menu-tools">
         <div className="category-tabs">{categories.map(c => <button key={c} className={active === c ? 'active' : ''} onClick={() => setActive(c)}>{c}</button>)}</div>

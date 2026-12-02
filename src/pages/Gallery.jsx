@@ -28,7 +28,7 @@ export default function Gallery() {
   const move = direction => setActive(index => (index + direction + photos.length) % photos.length)
 
   return <>
-    <PageHero eyebrow="A LITTLE LOOK AROUND" title={<>Moments worth<br/><em>savouring.</em></>} text="A peek at the food, spaces and small moments that make us."/>
+    <PageHero title={<>Moments worth<br/><em>savouring.</em></>} text="A peek at the food, spaces and small moments that make us."/>
     <section className="gallery-grid section-pad">
       {photos.map((photo,i) => <button className={`gallery-item gallery-${i+1}`} key={photo.file} onClick={() => setActive(i)} aria-label={`View ${photo.title}`}><Photo src={`/images/gallery/${photo.file}`} alt={photo.title} label={photo.title}/><span className="gallery-caption"><strong>{photo.title}</strong><small>View photo</small></span></button>)}
     </section>

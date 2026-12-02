@@ -1,0 +1,27 @@
+import { useEffect, useState } from 'react'
+import { Link, NavLink, useLocation } from 'react-router-dom'
+import { ArrowUpRight, Menu as MenuIcon, X, Flower2, ShoppingBag } from 'lucide-react'
+
+export default function Header({ cartCount }) {
+  const [open, setOpen] = useState(false)
+  const location = useLocation()
+  useEffect(() => setOpen(false), [location.pathname])
+  const links = [['Home','/'],['Menu','/menu'],['Our story','/about'],['Gallery','/gallery'],['Contact','/contact']]
+
+  return <header className="site-header">
+    <div className="nav-shell">
+      <Link to="/" className="brand" aria-label="Blooms n Blossoms home">
+        <span className="brand-mark"><Flower2 size={23}/></span>
+        <span><strong>blooms n blossoms</strong><small>CAFÉ · NDOLA</small></span>
+      </Link>
+      <nav className={`desktop-nav ${open ? 'mobile-open' : ''}`}>
+        {links.map(([label,path]) => <NavLink key={path} to={path} end={path === '/'}>{label}</NavLink>)}
+        <Link className="nav-reserve" to="/reservations">Reserve a table <ArrowUpRight size={15}/></Link>
+      </nav>
+      <div className="nav-actions">
+        <Link to="/menu" className="cart-link" aria-label={`Menu, ${cartCount} items in order`}><ShoppingBag size={19}/>{cartCount > 0 && <span>{cartCount}</span>}</Link>
+        <button className="menu-toggle" onClick={() => setOpen(!open)} aria-label="Toggle navigation">{open ? <X/> : <MenuIcon/>}</button>
+      </div>
+    </div>
+  </header>
+}

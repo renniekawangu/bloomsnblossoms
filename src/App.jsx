@@ -55,7 +55,6 @@ export default function App() {
   const add = item => {
     if (item.soldOut) return
     setCart(old => ({...old, [item.id]: {...item, qty: (old[item.id]?.qty || 0) + 1}}))
-    setDrawer(true)
   }
 
   return <>

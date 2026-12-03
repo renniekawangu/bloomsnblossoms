@@ -26,3 +26,12 @@
 .hp-field{position:absolute!important;left:-9999px;width:1px;height:1px;opacity:0;pointer-events:none}
 .gallery-preview{touch-action:pan-y}
 .contact-details a,.footer a[href^="tel:"]{color:inherit}
+
+/* Gallery social sharing */
+.gallery-share-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+.gallery-share-button{min-height:38px;border:1px solid var(--line);border-radius:3px;background:#fff;color:var(--ink);display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:9px 12px;font-size:11px;font-weight:700;transition:.2s}
+.gallery-share-button:hover{border-color:var(--sage);color:var(--sage)}
+.gallery-share-status{display:block;min-height:16px;margin-top:8px;font-size:10px;color:var(--muted)}
+.gallery-report{margin-top:10px;margin-left:0}
+
+@media(max-width:680px){.gallery-preview{grid-template-columns:1fr;overflow:auto}.gallery-preview>img{height:min(52vh,420px)}.gallery-preview-caption{padding:24px 20px 20px}.gallery-preview-caption h2{font-size:30px}.gallery-share-actions{display:grid;grid-template-columns:1fr 1fr}.gallery-share-button{width:100%}.gallery-report{display:inline-block;margin-top:10px}.preview-backdrop{padding:12px}}

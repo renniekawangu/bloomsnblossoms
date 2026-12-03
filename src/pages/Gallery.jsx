@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
-import { ArrowRight, Camera, Check, X, ChevronLeft, ChevronRight } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { ArrowRight, Camera, Check, X, ChevronLeft, ChevronRight, Share2, Link as LinkIcon } from 'lucide-react'
 import PageHero from '../components/PageHero'
 import Photo from '../components/Photo'
 import { useContent } from '../content'
@@ -32,6 +32,8 @@ export default function Gallery() {
   const [sending, setSending] = useState(false)
   const [error, setError] = useState('')
   const [visible, setVisible] = useState(PAGE_SIZE)
+  const [shareCopied, setShareCopied] = useState(false)
+  const [shareError, setShareError] = useState('')
   const fileRef = useRef(null)
   const honeyRef = useRef(null)
   const touchStart = useRef(null)
@@ -39,15 +41,15 @@ export default function Gallery() {
   // Guest memories sit in the same grid as the café's own photos. Their details only show in the preview.
   const approvedIds = new Set(approved.map(memory => memory.publicId))
   const memories = [...mine.filter(memory => !approvedIds.has(memory.publicId)), ...approved]
-  const items = [
+  const items = useMemo(() => [
     ...photos.map(photo => ({ key: photo.file, src: `/images/gallery/${photo.file}`, title: photo.title, detail: photo.detail })),
     ...memories.slice(0, visible).map(memory => ({ key: `memory-${memory.publicId}`, publicId: memory.publicId, src: memory.photo, full: memory.full || memory.photo, isMemory: true, name: memory.name, message: memory.message, date: memory.date }))
-  ]
+  ], [mine, approved, visible])
 
   useEffect(() => {
     if (active === null) return
     const closeOnEscape = event => {
-      if (event.key === 'Escape') setActive(null)
+      if (event.key === 'Escape') closeGallery()
       if (event.key === 'ArrowLeft') setActive(index => (index - 1 + items.length) % items.length)
       if (event.key === 'ArrowRight') setActive(index => (index + 1) % items.length)
     }
@@ -65,20 +67,120 @@ export default function Gallery() {
     if (memoryPreview) URL.revokeObjectURL(memoryPreview)
   }, [memoryPreview])
 
+  useEffect(() => {
+    if (!items.length) return
+    const params = new URLSearchParams(window.location.search)
+    const photo = params.get('photo')
+    const memory = params.get('memory')
+    if (!photo && !memory) return
+    const index = photo
+      ? items.findIndex(item => item.key === photo)
+      : items.findIndex(item => item.isMemory && item.publicId === memory)
+    if (index >= 0) setActive(index)
+  }, [items])
+
+  useEffect(() => {
+    if (active === null || !items[active]) return
+    const item = items[active]
+    const url = new URL(window.location.href)
+    url.searchParams.delete('photo')
+    url.searchParams.delete('memory')
+    url.searchParams.set(item.isMemory ? 'memory' : 'photo', item.isMemory ? item.publicId : item.key)
+    window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`)
+    setShareCopied(false)
+    setShareError('')
+  }, [active, items])
+
   const move = direction => setActive(index => (index + direction + items.length) % items.length)
 
   // Swipe left/right in the preview on phones.
   const onTouchStart = event => {
     const touch = event.touches[0]
-    touchStart.current = { x: touch.clientX, y: touch.clientY }
+    touchStart.current = touch ? { x: touch.clientX, y: touch.clientY } : null
   }
+
   const onTouchEnd = event => {
     if (!touchStart.current) return
     const touch = event.changedTouches[0]
+    if (!touch) {
+      touchStart.current = null
+      return
+    }
     const dx = touch.clientX - touchStart.current.x
     const dy = touch.clientY - touchStart.current.y
     touchStart.current = null
-    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) move(dx < 0 ? 1 : -1)
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+      move(dx < 0 ? 1 : -1)
+    }
+  }
+
+  const closeGallery = () => {
+    setActive(null)
+    const url = new URL(window.location.href)
+    url.searchParams.delete('photo')
+    url.searchParams.delete('memory')
+    window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`)
+  }
+
+  const getShareUrl = index => {
+    const item = items[index]
+    if (!item) return window.location.href
+    const url = new URL(window.location.href)
+    url.searchParams.delete('photo')
+    url.searchParams.delete('memory')
+    url.searchParams.set(item.isMemory ? 'memory' : 'photo', item.isMemory ? item.publicId : item.key)
+    return url.toString()
+  }
+
+  const nativeShare = async () => {
+    if (active === null) return
+    const item = items[active]
+    const title = item.isMemory ? `${item.name}'s Blooms memory` : item.title
+    const text = item.isMemory
+      ? `${item.message || 'A moment shared at Blooms n Blossoms.'}${item.date ? ` — ${item.date}` : ''}`
+      : item.detail
+    const url = getShareUrl(active)
+    setShareError('')
+    if (navigator.share) {
+      try {
+        await navigator.share({ title, text, url })
+        return
+      } catch (err) {
+        if (err?.name === 'AbortError') return
+      }
+    }
+
+    try {
+      await copyShareLink()
+    } catch {
+      setShareError('Sharing is unavailable. Please copy the address from your browser.')
+    }
+  }
+
+  const copyShareLink = async () => {
+    if (active === null) return
+    const url = getShareUrl(active)
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(url)
+      } else {
+        const field = document.createElement('textarea')
+        field.value = url
+        field.setAttribute('readonly', '')
+        field.style.position = 'fixed'
+        field.style.opacity = '0'
+        document.body.appendChild(field)
+        field.select()
+        if (!document.execCommand('copy')) throw new Error('Copy failed')
+        document.body.removeChild(field)
+      }
+      setShareCopied(true)
+      setShareError('')
+      window.setTimeout(() => setShareCopied(false), 2200)
+    } catch {
+      setShareError('Could not copy the link. Please copy the address from your browser.')
+      throw new Error('Copy failed')
+    }
   }
 
   const updateMemory = event => setMemoryForm(old => ({ ...old, [event.target.name]: event.target.value }))
@@ -148,6 +250,15 @@ export default function Gallery() {
 
   const whatsappNote = shared ? waLink(`Hello Blooms n Blossoms! I just shared a memory on your website. Name: ${shared.name}`) : ''
 
+  useEffect(() => {
+    const memoryId = new URLSearchParams(window.location.search).get('memory')
+    if (!memoryId) return
+    const memoryIndex = memories.findIndex(memory => memory.publicId === memoryId)
+    if (memoryIndex >= visible) {
+      setVisible(count => Math.max(count, Math.ceil((memoryIndex + 1) / PAGE_SIZE) * PAGE_SIZE))
+    }
+  }, [memories, visible])
+
   return <>
     <PageHero title={<>Moments worth<br/><em>savouring.</em></>} text="A peek at the food, spaces and small moments that make us."/>
     <section className="gallery-grid section-pad">
@@ -181,9 +292,9 @@ export default function Gallery() {
       </form>
     </section>
 
-    {active !== null && <div className="preview-backdrop gallery-backdrop" role="presentation" onMouseDown={() => setActive(null)}>
+    {active !== null && <div className="preview-backdrop gallery-backdrop" role="presentation" onMouseDown={closeGallery}>
       <section className="gallery-preview" role="dialog" aria-modal="true" aria-label={items[active].isMemory ? `Memory from ${items[active].name}` : items[active].title} onMouseDown={e => e.stopPropagation()} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
-        <button className="preview-close icon-button" onClick={() => setActive(null)} aria-label="Close gallery"><X/></button>
+        <button className="preview-close icon-button" onClick={closeGallery} aria-label="Close gallery"><X/></button>
         <button className="gallery-arrow gallery-prev" onClick={() => move(-1)} aria-label="Previous photo"><ChevronLeft/></button>
         <img src={items[active].full || items[active].src} alt={items[active].isMemory ? `Memory from ${items[active].name}` : items[active].title}/>
         <button className="gallery-arrow gallery-next" onClick={() => move(1)} aria-label="Next photo"><ChevronRight/></button>
@@ -192,6 +303,11 @@ export default function Gallery() {
           {items[active].isMemory
             ? <><h2>{items[active].name}</h2><p>{items[active].message}</p><small className="gallery-preview-date">Shared {items[active].date}</small><a className="gallery-report" href={waLink(`Hello Blooms n Blossoms! I’d like to report a photo in the gallery (ref: ${items[active].publicId}).`)} target="_blank" rel="noopener noreferrer">Report this photo</a></>
             : <><h2>{items[active].title}</h2><p>{items[active].detail}</p></>}
+          <div className="gallery-share-actions" aria-label="Share this gallery item">
+            <button type="button" className="gallery-share-button" onClick={nativeShare}><Share2 size={15}/> Share</button>
+            <button type="button" className="gallery-share-button gallery-copy-button" onClick={copyShareLink}><LinkIcon size={15}/> {shareCopied ? 'Copied' : 'Copy link'}</button>
+          </div>
+          <span className="gallery-share-status" role="status" aria-live="polite">{shareCopied ? 'Link copied to clipboard.' : shareError}</span>
         </div>
       </section>
     </div>}

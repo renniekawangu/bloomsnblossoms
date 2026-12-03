@@ -169,3 +169,20 @@ button:focus:not(:focus-visible),a:focus:not(:focus-visible){outline:none}
 .gallery-preview-date,.gallery-report,.gallery-share-status,.form-hint,.sample-note,.menu-disclaimer,.map-note{color:#5f5b51}
 .gallery-preview-date{font-size:11px}
 @media(max-width:680px){.hero-visual{padding:0}.hero-photo .photo-image{object-position:center 25%}}
+
+/* Mobile hero: retain the photo-first entrance while guiding visitors into the story. */
+@media (max-width:680px){
+  .hero-visual{position:relative;overflow:hidden}
+  .hero-visual::after{content:'';position:absolute;z-index:2;right:0;bottom:0;left:0;height:30%;pointer-events:none;background:linear-gradient(to bottom,rgba(248,245,239,0),var(--cream))}
+  .hero-copy{scroll-margin-top:82px;text-align:center;animation:hero-copy-reveal .65s cubic-bezier(.22,.61,.36,1) both}
+  .hero-copy>p{margin-right:auto;margin-left:auto}
+  .hero-actions{justify-content:center}
+  @supports (animation-timeline:view()){
+    .hero-visual{animation:hero-photo-recede linear both;animation-timeline:view();animation-range:exit 0% exit 85%}
+  }
+}
+@keyframes hero-copy-reveal{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+@keyframes hero-photo-recede{from{opacity:1;transform:scale(1)}to{opacity:.72;transform:scale(.965)}}
+@media (prefers-reduced-motion:reduce){
+  .hero-copy,.hero-visual{animation:none!important}
+}

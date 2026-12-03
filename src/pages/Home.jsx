@@ -11,8 +11,10 @@ export default function Home({ add, cart = {}, changeQty }) {
   const featured = menuItems.filter(item => !item.soldOut).slice(0, 3)
   return <>
     <section className="hero">
-      <div className="hero-copy"><span className="eyebrow">BLOOMS N BLOSSOMS CAFÉ</span><h1>Good food.<br/><em>Great coffee.</em><br/>Beautiful moments.</h1><p>Slow down, settle in and enjoy the little things. Your next favourite café moment starts here.</p><div className="hero-actions"><Link className="button button-dark" to="/menu">Explore our menu <ArrowRight size={17}/></Link><Link className="button button-outline" to="/reservations">Reserve a table</Link></div><div className="hero-note"></div></div>
-      <div className="hero-visual"><Photo src="/images/hero-placeholder.webp" alt="Blooms n Blossoms café sign and storefront" label="Add your café hero photo" className="hero-photo" priority/></div>
+      <div className="hero-copy" id="hero-message"><span className="eyebrow">BLOOMS N BLOSSOMS CAFÉ</span><h1>Good food.<br/><em>Great coffee.</em><br/>Beautiful moments.</h1><p>Slow down, settle in and enjoy the little things. Your next favourite café moment starts here.</p><div className="hero-actions"><Link className="button button-dark" to="/menu">Explore our menu <ArrowRight size={17}/></Link><Link className="button button-outline" to="/reservations">Reserve a table</Link></div><div className="hero-note"></div></div>
+      <div className="hero-visual">
+        <Photo src="/images/hero-placeholder.webp" alt="Blooms n Blossoms café sign and storefront" label="Add your café hero photo" className="hero-photo" priority/>
+      </div>
     </section>
     <section className="quick-info-strip" aria-label="Visit information">
       <div className="quick-open"><span className="open-dot"/><span><strong>Opening hours</strong><small>{hasHours ? hoursLines.join(' · ') : 'Check with us before visiting'}</small></span></div>

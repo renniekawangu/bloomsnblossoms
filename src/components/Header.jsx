@@ -13,7 +13,7 @@ export default function Header({ cartCount, openCart }) {
       <Link to="/" className="brand" aria-label="Blooms n Blossoms home">
         <img className="brand-logo" src="/logo.png" alt="Blooms n Blossoms logo" />
       </Link>
-      <nav className={`desktop-nav ${open ? 'mobile-open' : ''}`}>
+      <nav id="primary-navigation" aria-label="Main navigation" className={`desktop-nav ${open ? 'mobile-open' : ''}`}>
         {links.map(([label,path]) => <NavLink key={path} to={path} end={path === '/'}>{label}</NavLink>)}
         <Link className="nav-reserve" to="/reservations">Reserve a table <ArrowUpRight size={15}/></Link>
       </nav>
@@ -22,7 +22,7 @@ export default function Header({ cartCount, openCart }) {
           <ShoppingBag size={19}/>
           {cartCount > 0 && <span>{cartCount}</span>}
         </button>
-        <button className="menu-toggle" onClick={() => setOpen(!open)} aria-label="Toggle navigation">{open ? <X/> : <MenuIcon/>}</button>
+        <button type="button" className="menu-toggle" onClick={() => setOpen(!open)} aria-expanded={open} aria-controls="primary-navigation" aria-label={open ? "Close navigation" : "Open navigation"}>{open ? <X/> : <MenuIcon/>}</button>
       </div>
     </div>
   </header>

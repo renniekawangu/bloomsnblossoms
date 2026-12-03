@@ -1,5 +1,6 @@
 import { lazy, Suspense, useState } from 'react'
-import { Route, Routes } from 'react-router-dom'
+import { Route, Routes, useLocation } from 'react-router-dom'
+import { useEffect } from 'react'
 import { ArrowUpRight } from 'lucide-react'
 
 import Header from './components/Header'
@@ -17,6 +18,35 @@ const Gallery = lazy(() => import('./pages/Gallery'))
 const Reservations = lazy(() => import('./pages/Reservations'))
 const Contact = lazy(() => import('./pages/Contact'))
 
+function PageMetadata() {
+  const location = useLocation()
+  useEffect(() => {
+    const pages = {
+      '/': ['Blooms n Blossoms Café | Ndola', 'Good food, great coffee and beautiful moments at Blooms n Blossoms Café in Ndola, Zambia.'],
+      '/menu': ['Menu | Blooms n Blossoms Café', 'Explore the food, coffee, drinks and treats available at Blooms n Blossoms Café in Ndola.'],
+      '/about': ['About Us | Blooms n Blossoms Café', 'Get to know Blooms n Blossoms Café, a welcoming café in Ndola, Zambia.'],
+      '/gallery': ['Gallery | Blooms n Blossoms Café', 'Explore café moments, food and memories shared at Blooms n Blossoms Café.'],
+      '/reservations': ['Reservations | Blooms n Blossoms Café', 'Get in touch to request a table reservation at Blooms n Blossoms Café in Ndola.'],
+      '/contact': ['Contact | Blooms n Blossoms Café', 'Find and contact Blooms n Blossoms Café in Ndola, Zambia.']
+    }
+    const [title, description] = pages[location.pathname] || ['Page not found | Blooms n Blossoms Café', 'Explore Blooms n Blossoms Café in Ndola, Zambia.']
+    document.title = title
+    let meta = document.querySelector('meta[name="description"]')
+    if (!meta) { meta = document.createElement('meta'); meta.name = 'description'; document.head.appendChild(meta) }
+    meta.content = description
+    let canonical = document.querySelector('link[rel="canonical"]')
+    if (!canonical) { canonical = document.createElement('link'); canonical.rel = 'canonical'; document.head.appendChild(canonical) }
+    canonical.href = `${window.location.origin}${location.pathname}`
+    let og = document.querySelector('meta[property="og:title"]')
+    if (!og) { og = document.createElement('meta'); og.setAttribute('property', 'og:title'); document.head.appendChild(og) }
+    og.content = title
+    let ogDescription = document.querySelector('meta[property="og:description"]')
+    if (!ogDescription) { ogDescription = document.createElement('meta'); ogDescription.setAttribute('property', 'og:description'); document.head.appendChild(ogDescription) }
+    ogDescription.content = description
+  }, [location.pathname])
+  return null
+}
+
 export default function App() {
   const { waLink } = useContent()
   const [cart,setCart] = useState({})
@@ -29,8 +59,10 @@ export default function App() {
   }
 
   return <>
+    <a className="skip-link" href="#main-content">Skip to content</a>
+    <PageMetadata/>
     <Header cartCount={count} openCart={() => setDrawer(true)}/>
-    <main>
+    <main id="main-content">
       <Suspense fallback={<div className="page-loading" aria-busy="true"/>}>
       <Routes>
         <Route path="/" element={<Home add={add}/>}/>

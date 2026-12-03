@@ -11,7 +11,7 @@ export default async function handler(request, response) {
   const galleryUrl = new URL('/gallery', origin)
   let title = 'Blooms n Blossoms Café | Ndola'
   let description = 'A moment worth savouring at Blooms n Blossoms Café.'
-  let imageUrl = new URL('/images/gallery/gallery-1.jpg', origin).toString()
+  let imageUrl = new URL('/images/gallery/gallery-1.webp', origin).toString()
   let imageWidth = '1200'
   let imageHeight = '800'
 
@@ -28,7 +28,7 @@ export default async function handler(request, response) {
     const [photoTitle, photoDescription, width, height] = photos[photo]
     title = photoTitle
     description = photoDescription
-    imageUrl = new URL(`/images/gallery/${photo.replace(/\.webp$/, '.jpg')}`, origin).toString()
+    imageUrl = new URL(`/images/gallery/${photo}`, origin).toString()
     imageWidth = width
     imageHeight = height
     galleryUrl.searchParams.set('photo', photo)

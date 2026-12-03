@@ -29,18 +29,18 @@ npm run preview
 
 ## Image files to replace
 
-- `public/images/hero-placeholder.jpg`
-- `public/images/cafe-interior.jpg`
-- `public/images/about-placeholder.jpg`
-- `public/images/reservation-placeholder.jpg`
-- `public/images/products/coffee.jpg`
-- `public/images/products/iced-coffee.jpg`
-- `public/images/products/breakfast.jpg`
-- `public/images/products/pancakes.jpg`
-- `public/images/products/sandwich.jpg`
-- `public/images/products/salad.jpg`
-- `public/images/products/cake.jpg`
-- `public/images/products/juice.jpg`
+- `public/images/hero-placeholder.webp`
+- `public/images/cafe-interior.webp`
+- `public/images/about-placeholder.webp`
+- `public/images/reservation-placeholder.webp`
+- `public/images/products/coffee.svg`
+- `public/images/products/iced-coffee.svg`
+- `public/images/products/breakfast.svg`
+- `public/images/products/pancakes.svg`
+- `public/images/products/sandwich.svg`
+- `public/images/products/salad.svg`
+- `public/images/products/cake.svg`
+- `public/images/products/juice.svg`
 - `public/images/gallery/gallery-1.jpg` through `gallery-6.jpg`
 
 If an image file is missing, a neutral botanical placeholder appears automatically.
@@ -50,6 +50,11 @@ If an image file is missing, a neutral botanical placeholder appears automatical
 - Home, Menu, About, Gallery, Reservations and Contact pages
 - Responsive desktop and mobile navigation
 - Menu category filters and search
+- Promotion cards managed through an optional Google Sheets tab
+- Extended product details for ingredients, serving, preparation, dietary and allergen notes
+- Gallery sharing previews with matching WebP Open Graph images
+- Page-specific metadata, structured data, sitemap and robots.txt
+- Keyboard focus support and skip navigation
 - Add-to-order cart with quantity controls
 - WhatsApp order message generation
 - WhatsApp reservation request generation

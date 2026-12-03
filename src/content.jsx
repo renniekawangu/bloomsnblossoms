@@ -6,8 +6,9 @@ import { menuItems as defaultMenu, CAFE_LOCATION, OPENING_HOURS, WHATSAPP_NUMBER
 // sheet can't be reached, the site falls back to the values in data.js.
 const MENU_URL = import.meta.env.VITE_MENU_CSV_URL
 const SETTINGS_URL = import.meta.env.VITE_SETTINGS_CSV_URL
+const PROMOTIONS_URL = import.meta.env.VITE_PROMOTIONS_CSV_URL
 const CACHE_KEY = 'blooms-content-v1'
-const configured = Boolean(MENU_URL || SETTINGS_URL)
+const configured = Boolean(MENU_URL || SETTINGS_URL || PROMOTIONS_URL)
 
 // Small CSV parser: handles quoted fields, commas and line breaks inside quotes, and "" escapes.
 export function parseCsv(text) {
@@ -50,6 +51,13 @@ const resolveImage = value => {
   return `/images/products/${value}`
 }
 
+const resolvePromotionImage = value => {
+  if (!value) return ''
+  if (/^https?:\/\//i.test(value) || value.startsWith('/')) return value
+  if (/^[a-z][a-z0-9+.-]*:/i.test(value)) return ''
+  return `/images/promotions/${value}`
+}
+
 export function parseMenu(text) {
   const seen = new Set()
   return toObjects(parseCsv(text)).flatMap((row, i) => {
@@ -66,7 +74,36 @@ export function parseMenu(text) {
       price,
       image: resolveImage(row.image),
       tag: row.tag || '',
-      soldOut: /^(no|false|n|0|sold\s*out)$/i.test(row.available || '')
+      soldOut: /^(no|false|n|0|sold\s*out)$/i.test(row.available || ''),
+      ingredients: row.ingredients || '',
+      dietary: row.dietary || '',
+      allergens: row.allergens || '',
+      serving: row.serving || '',
+      preparation: row.preparation || ''
+    }]
+  })
+}
+
+
+export function parsePromotions(text, now = new Date()) {
+  return toObjects(parseCsv(text)).flatMap((row, i) => {
+    if (!row.title || /^(no|false|0|off)$/i.test(row.active || 'yes')) return []
+    const start = row.start_date ? new Date(`${row.start_date}T00:00:00`) : null
+    const end = row.end_date ? new Date(`${row.end_date}T23:59:59`) : null
+    if ((start && !Number.isNaN(start.getTime()) && now < start) || (end && !Number.isNaN(end.getTime()) && now > end)) return []
+    return [{
+      id: row.id || slug(row.title) || `promotion-${i}`,
+      title: row.title,
+      description: row.description || '',
+      image: resolvePromotionImage(row.image),
+      code: row.code || '',
+      price: row.price || '',
+      label: row.label || 'SPECIAL OFFER',
+      terms: row.terms || '',
+      startDate: row.start_date || '',
+      endDate: row.end_date || '',
+      ctaLabel: row.cta_label || 'Ask on WhatsApp',
+      active: true
     }]
   })
 }
@@ -98,7 +135,7 @@ export function ContentProvider({ children }) {
       ? fetch(url, { signal: controller.signal }).then(r => { if (!r.ok) throw new Error(r.status); return r.text() })
       : Promise.resolve(null)
 
-    Promise.allSettled([get(MENU_URL), get(SETTINGS_URL)]).then(([m, s]) => {
+    Promise.allSettled([get(MENU_URL), get(SETTINGS_URL), get(PROMOTIONS_URL)]).then(([m, s, p]) => {
       if (cancelled) return
       const next = { ...(readCache() || {}) }
       if (m.status === 'fulfilled' && m.value) {
@@ -109,7 +146,8 @@ export function ContentProvider({ children }) {
         const settings = parseSettings(s.value)
         if (Object.keys(settings).length) next.settings = settings
       }
-      if (next.menu || next.settings) {
+      if (p.status === 'fulfilled' && p.value) next.promotions = parsePromotions(p.value)
+      if (next.menu || next.settings || next.promotions) {
         setRemote(next)
         try { localStorage.setItem(CACHE_KEY, JSON.stringify(next)) } catch {}
       }
@@ -127,6 +165,7 @@ export function ContentProvider({ children }) {
     const hours = settings.opening_hours || OPENING_HOURS
     return {
       menuItems,
+      promotions: remote?.promotions || [],
       categories: ['All', ...new Set(menuItems.map(i => i.category))],
       // True while the very first visit is still waiting for the sheet (so sample prices never flash).
       loading: Boolean(MENU_URL) && !remote?.menu && !settled,

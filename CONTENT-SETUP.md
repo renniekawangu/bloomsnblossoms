@@ -4,7 +4,7 @@ The menu, opening hours, address, phone and WhatsApp number come from a Google S
 can't be reached, the site falls back to the sample content in `src/data.js`.
 
 ## One-time setup
-1. Create a Google Sheet with two tabs named **Menu** and **Settings**.
+1. Create a Google Sheet with three tabs named **Menu**, **Settings** and **Promotions** (Promotions is optional).
 2. In each tab choose **File → Import → Upload**, pick the matching file from `sheet-template/`
    (`menu.csv`, `settings.csv`) and choose **Insert new sheet(s)** (or paste the contents in).
 3. For each tab: **File → Share → Publish to web**, pick that tab, change "Web page" to
@@ -13,6 +13,7 @@ can't be reached, the site falls back to the sample content in `src/data.js`.
    **Settings → Environment Variables**:
    - `VITE_MENU_CSV_URL` = the Menu tab link
    - `VITE_SETTINGS_CSV_URL` = the Settings tab link
+   - `VITE_PROMOTIONS_CSV_URL` = the Promotions tab link (optional)
 5. Redeploy once. After that, just edit the sheet. Changes show up on the site within a few minutes.
 
 Only publish tabs that are safe to be public. Don't put private information in these two tabs.
@@ -27,6 +28,11 @@ Only publish tabs that are safe to be public. Don't put private information in t
 | image | A filename in `public/images/products/` (e.g. `coffee.webp`) or a full `https://` link, e.g. from Cloudinary. Blank shows a placeholder |
 | tag | Optional badge, e.g. `Popular` |
 | available | `yes`, or `no` to show "Sold out" and block ordering |
+| ingredients | Optional ingredients or product contents |
+| serving | Optional serving size or portion details |
+| preparation | Optional preparation notes |
+| dietary | Optional dietary labels (only use verified information) |
+| allergens | Optional allergen information (only use verified information) |
 
 Row order is the order on the site. The first three available items appear on the home page.
 
@@ -58,3 +64,10 @@ only speed bumps, so also set these in Cloudinary:
 Drop new JPG/PNG photos in `public/images/` and run `npm run optimize`. It converts them to smaller WebP
 files (max 1600px) and removes the originals (`npm run optimize -- --keep` keeps them). Then use the
 `.webp` file names in the sheet and code.
+
+
+## Promotions tab (optional)
+Use these columns: `title` (required), `description`, `image`, `label`, `code`, `price`, `start_date`, `end_date`, `active`, `cta_label`, and `terms`. Dates should use `YYYY-MM-DD`. Set `active` to `yes` to display the promotion; use `no` to hide it. Promotions outside their start/end date are automatically hidden. For `image`, use a filename from `public/images/promotions/`, a `/images/...` path, or a full HTTPS image URL. The site does not invent offers: only rows in this published tab appear.
+
+## Product image assets
+Place menu images in `public/images/products/` and use their filenames in the Menu sheet. The project includes clearly labelled SVG placeholders for the sample menu items; replace them with the café's approved product photos when ready. Keep gallery photos in `public/images/gallery/` and general page photography in `public/images/`.

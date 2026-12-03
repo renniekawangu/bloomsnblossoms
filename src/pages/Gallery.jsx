@@ -37,6 +37,7 @@ export default function Gallery() {
   const fileRef = useRef(null)
   const honeyRef = useRef(null)
   const touchStart = useRef(null)
+  const galleryDialogRef = useRef(null)
 
   // Guest memories sit in the same grid as the café's own photos. Their details only show in the preview.
   const approvedIds = new Set(approved.map(memory => memory.publicId))
@@ -48,13 +49,28 @@ export default function Gallery() {
 
   useEffect(() => {
     if (active === null) return
+    const previous = document.activeElement
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    galleryDialogRef.current?.querySelector('button')?.focus()
     const closeOnEscape = event => {
       if (event.key === 'Escape') closeGallery()
       if (event.key === 'ArrowLeft') setActive(index => (index - 1 + items.length) % items.length)
       if (event.key === 'ArrowRight') setActive(index => (index + 1) % items.length)
+      if (event.key === 'Tab') {
+        const focusable = galleryDialogRef.current ? [...galleryDialogRef.current.querySelectorAll('button:not([disabled]), a[href]')] : []
+        if (!focusable.length) return
+        const first = focusable[0], last = focusable[focusable.length - 1]
+        if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus() }
+        else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus() }
+      }
     }
     window.addEventListener('keydown', closeOnEscape)
-    return () => window.removeEventListener('keydown', closeOnEscape)
+    return () => {
+      window.removeEventListener('keydown', closeOnEscape)
+      document.body.style.overflow = previousOverflow
+      previous?.focus?.()
+    }
   }, [active, items.length])
 
   useEffect(() => {
@@ -291,7 +307,7 @@ export default function Gallery() {
     </section>
 
     {active !== null && <div className="preview-backdrop gallery-backdrop" role="presentation" onMouseDown={closeGallery}>
-      <section className="gallery-preview" role="dialog" aria-modal="true" aria-label={items[active].isMemory ? `Memory from ${items[active].name}` : items[active].title} onMouseDown={e => e.stopPropagation()} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
+      <section ref={galleryDialogRef} className="gallery-preview" role="dialog" aria-modal="true" aria-label={items[active].isMemory ? `Memory from ${items[active].name}` : items[active].title} onMouseDown={e => e.stopPropagation()} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
         <button className="preview-close icon-button" onClick={closeGallery} aria-label="Close gallery"><X/></button>
         <button className="gallery-arrow gallery-prev" onClick={() => move(-1)} aria-label="Previous photo"><ChevronLeft/></button>
         <img src={items[active].full || items[active].src} alt={items[active].isMemory ? `Memory from ${items[active].name}` : items[active].title}/>

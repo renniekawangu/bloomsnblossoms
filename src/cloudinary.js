@@ -75,25 +75,36 @@ export async function uploadMemory({ file, name, message }) {
 export const imageUrl = (publicId, version, format, width = 800) =>
   `https://res.cloudinary.com/${CLOUD}/image/upload/f_auto,q_auto,c_limit,w_${width}/v${version}/${publicId}.${format}`
 
-// Needs "Resource list" to be allowed in Cloudinary → Settings → Security → Restricted media types.
+// Gallery memories are loaded from a same-origin API. This avoids exposing Cloudinary
+// credentials and avoids the public tagged-resource list returning 401.
 export async function fetchApprovedMemories() {
-  if (!cloudinaryReady) return []
-  const response = await fetch(`https://res.cloudinary.com/${CLOUD}/image/list/${APPROVED_TAG}.json`)
-  if (!response.ok) return []
-  const { resources = [] } = await response.json()
-  return resources
-    .sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
-    .map(r => {
-      const ctx = r.context?.custom ?? r.context ?? {}
-      return {
-        id: r.public_id,
-        publicId: r.public_id,
-        name: ctx.name || 'A Blooms guest',
-        message: ctx.message || '',
-        photo: imageUrl(r.public_id, r.version, r.format),
-        full: imageUrl(r.public_id, r.version, r.format, 1600),
-        date: new Date(r.created_at).toLocaleDateString(undefined, { day:'numeric', month:'short', year:'numeric' }),
-        approved: true
-      }
-    })
+  // The API reads memories from Cloudinary on the server, so this should work even
+  // when an upload preset has not been configured for an individual browser.
+  try {
+    const response = await fetch('/api/memories', { headers: { Accept: 'application/json' } })
+    if (!response.ok) return []
+    const { resources = [] } = await response.json()
+    return resources
+      .sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
+      .map(r => {
+        const ctx = r.context?.custom ?? r.context ?? {}
+        const secureUrl = r.secure_url
+          || (CLOUD ? imageUrl(r.public_id, r.version, r.format) : '')
+        const fullUrl = secureUrl
+          ? secureUrl.replace('/image/upload/', '/image/upload/f_auto,q_auto,c_limit,w_1600/')
+          : secureUrl
+        return {
+          id: r.public_id,
+          publicId: r.public_id,
+          name: ctx.name || 'A Blooms guest',
+          message: ctx.message || '',
+          photo: secureUrl,
+          full: fullUrl,
+          date: new Date(r.created_at).toLocaleDateString(undefined, { day:'numeric', month:'short', year:'numeric' }),
+          approved: true
+        }
+      })
+  } catch {
+    return []
+  }
 }

@@ -36,6 +36,14 @@ Two columns matter: `key` and `value` (the `notes` column is ignored).
 - `location`, `phone` (shown as a tap-to-call link)
 - `whatsapp_number`: full number with country code, no `+` or spaces, e.g. `2609XXXXXXXX`
 
+## Cloudinary gallery access
+For uploaded memories to load reliably, add these server-only variables in Vercel → Settings → Environment Variables:
+- `CLOUDINARY_CLOUD_NAME` = your Cloudinary cloud name
+- `CLOUDINARY_API_KEY` = your Cloudinary API key
+- `CLOUDINARY_API_SECRET` = your Cloudinary API secret
+
+Do not add the API secret to a `VITE_` variable or commit it to the repository. The site uses `/api/memories` and Cloudinary's authenticated Admin API instead of the restricted public `/image/list/` endpoint. Redeploy after adding or changing these variables.
+
 ## Protecting the gallery uploads (Cloudinary)
 The site limits each device to 3 shared photos a day and ignores bots that fill a hidden field. These are
 only speed bumps, so also set these in Cloudinary:

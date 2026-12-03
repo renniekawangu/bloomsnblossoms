@@ -35,12 +35,22 @@ export default async function handler(request, response) {
   }
 
   if (memoryId) {
-    const cloud = process.env.VITE_CLOUDINARY_CLOUD_NAME
+    const cloud = process.env.CLOUDINARY_CLOUD_NAME || process.env.VITE_CLOUDINARY_CLOUD_NAME
     galleryUrl.searchParams.set('memory', memoryId)
 
     if (cloud) {
       try {
-        const listResponse = await fetch(`https://res.cloudinary.com/${cloud}/image/list/memory_approved.json`)
+        let listResponse
+        const apiKey = process.env.CLOUDINARY_API_KEY
+        const apiSecret = process.env.CLOUDINARY_API_SECRET
+        if (apiKey && apiSecret) {
+          listResponse = await fetch(
+            `https://api.cloudinary.com/v1_1/${cloud}/resources/image/tags/memory_approved?context=true&max_results=100&direction=desc`,
+            { headers: { Authorization: `Basic ${Buffer.from(`${apiKey}:${apiSecret}`).toString('base64')}` } }
+          )
+        } else {
+          listResponse = await fetch(`https://res.cloudinary.com/${cloud}/image/list/memory_approved.json`)
+        }
         if (listResponse.ok) {
           const list = await listResponse.json()
           const resource = (list.resources || []).find(item => item.public_id === memoryId)

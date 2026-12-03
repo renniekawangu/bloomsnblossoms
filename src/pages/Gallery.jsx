@@ -2,21 +2,23 @@ import { useEffect, useRef, useState } from 'react'
 import { ArrowRight, Camera, Check, X, ChevronLeft, ChevronRight } from 'lucide-react'
 import PageHero from '../components/PageHero'
 import Photo from '../components/Photo'
-import { WHATSAPP_NUMBER } from '../data'
-import { cloudinaryReady, compressImage, fetchApprovedMemories, uploadMemory } from '../cloudinary'
+import { useContent } from '../content'
+import { checkUploadAllowed, cloudinaryReady, compressImage, fetchApprovedMemories, recordUpload, uploadMemory } from '../cloudinary'
 
 // Holds the visitor's own just-submitted photos (URL + text, no image data) so they appear instantly,
 // even before the site's cached list of shared memories refreshes.
 const MEMORY_KEY = 'blooms-gallery-mine'
+const PAGE_SIZE = 12
 
 export default function Gallery() {
+  const { waLink } = useContent()
   const photos = [
-    { file:'gallery-1.jpg', title:'Café moments', detail:'A warm corner made for good conversation.' },
-    { file:'gallery-2.jpg', title:'Inside Blooms', detail:'A welcoming space for slow days and easy catch-ups.' },
-    { file:'gallery-3.jpg', title:'Coffee break', detail:'Thoughtfully prepared coffee, best enjoyed unhurried.' },
-    { file:'gallery-4.jpg', title:'Fresh favourites', detail:'Simple bites with a little everyday happiness.' },
-    { file:'gallery-5.jpg', title:'Around the café', detail:'Come in, settle down and make yourself at home.' },
-    { file:'gallery-6.jpg', title:'Good things shared', detail:'Lovely food and moments worth savouring together.' }
+    { file:'gallery-1.webp', title:'Café moments', detail:'A warm corner made for good conversation.' },
+    { file:'gallery-2.webp', title:'Inside Blooms', detail:'A welcoming space for slow days and easy catch-ups.' },
+    { file:'gallery-3.webp', title:'Coffee break', detail:'Thoughtfully prepared coffee, best enjoyed unhurried.' },
+    { file:'gallery-4.webp', title:'Fresh favourites', detail:'Simple bites with a little everyday happiness.' },
+    { file:'gallery-5.webp', title:'Around the café', detail:'Come in, settle down and make yourself at home.' },
+    { file:'gallery-6.webp', title:'Good things shared', detail:'Lovely food and moments worth savouring together.' }
   ]
   const [active, setActive] = useState(null)
   const [memoryForm, setMemoryForm] = useState({ name:'', message:'' })
@@ -29,14 +31,17 @@ export default function Gallery() {
   const [shared, setShared] = useState(null)
   const [sending, setSending] = useState(false)
   const [error, setError] = useState('')
+  const [visible, setVisible] = useState(PAGE_SIZE)
   const fileRef = useRef(null)
+  const honeyRef = useRef(null)
+  const touchStart = useRef(null)
 
   // Guest memories sit in the same grid as the café's own photos. Their details only show in the preview.
   const approvedIds = new Set(approved.map(memory => memory.publicId))
   const memories = [...mine.filter(memory => !approvedIds.has(memory.publicId)), ...approved]
   const items = [
     ...photos.map(photo => ({ key: photo.file, src: `/images/gallery/${photo.file}`, title: photo.title, detail: photo.detail })),
-    ...memories.map(memory => ({ key: `memory-${memory.publicId}`, src: memory.photo, full: memory.full || memory.photo, isMemory: true, name: memory.name, message: memory.message, date: memory.date }))
+    ...memories.slice(0, visible).map(memory => ({ key: `memory-${memory.publicId}`, publicId: memory.publicId, src: memory.photo, full: memory.full || memory.photo, isMemory: true, name: memory.name, message: memory.message, date: memory.date }))
   ]
 
   useEffect(() => {
@@ -62,17 +67,34 @@ export default function Gallery() {
 
   const move = direction => setActive(index => (index + direction + items.length) % items.length)
 
+  // Swipe left/right in the preview on phones.
+  const onTouchStart = event => {
+    const touch = event.touches[0]
+    touchStart.current = { x: touch.clientX, y: touch.clientY }
+  }
+  const onTouchEnd = event => {
+    if (!touchStart.current) return
+    const touch = event.changedTouches[0]
+    const dx = touch.clientX - touchStart.current.x
+    const dy = touch.clientY - touchStart.current.y
+    touchStart.current = null
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) move(dx < 0 ? 1 : -1)
+  }
+
   const updateMemory = event => setMemoryForm(old => ({ ...old, [event.target.name]: event.target.value }))
 
   const choosePhoto = event => {
     const file = event.target.files?.[0]
     if (!file) return
+    setError('')
     if (!file.type.startsWith('image/')) {
+      setError('Please choose a photo (JPG, PNG or WebP).')
       event.target.value = ''
       return
     }
-    if (file.size > 5 * 1024 * 1024) {
-      alert('Please choose an image smaller than 5 MB.')
+    // Photos are shrunk before upload, so phone photos are fine; this only blocks huge files.
+    if (file.size > 15 * 1024 * 1024) {
+      setError('That photo is too large. Please choose one under 15 MB.')
       event.target.value = ''
       return
     }
@@ -83,6 +105,16 @@ export default function Gallery() {
   const submitMemory = async event => {
     event.preventDefault()
     if (!memoryFile || sending) return
+    const resetForm = () => {
+      setMemoryForm({ name:'', message:'' })
+      setMemoryFile(null)
+      setMemoryPreview('')
+      if (fileRef.current) fileRef.current.value = ''
+    }
+    // Hidden field that real visitors never see; bots tend to fill it in. Pretend success, upload nothing.
+    if (honeyRef.current?.value) { setShared({ name: memoryForm.name }); resetForm(); return }
+    const allowed = checkUploadAllowed()
+    if (!allowed.ok) { setError(allowed.reason); return }
     if (!cloudinaryReady) { setError('Photo sharing is not set up yet. Please try again later.'); return }
 
     setSending(true)
@@ -100,15 +132,13 @@ export default function Gallery() {
         date: new Date().toLocaleDateString(undefined, { day:'numeric', month:'short', year:'numeric' }),
         approved: true
       }
+      recordUpload()
       const next = [memory, ...mine].slice(0, 6)
       setMine(next)
       try { localStorage.setItem(MEMORY_KEY, JSON.stringify(next)) } catch {}
 
       setShared({ name: memory.name })
-      setMemoryForm({ name:'', message:'' })
-      setMemoryFile(null)
-      setMemoryPreview('')
-      if (fileRef.current) fileRef.current.value = ''
+      resetForm()
     } catch (err) {
       setError(err?.message || 'Something went wrong. Please try again.')
     } finally {
@@ -116,13 +146,14 @@ export default function Gallery() {
     }
   }
 
-  const whatsappNote = shared ? `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(`Hello Blooms n Blossoms! I just shared a memory on your website. Name: ${shared.name}`)}` : ''
+  const whatsappNote = shared ? waLink(`Hello Blooms n Blossoms! I just shared a memory on your website. Name: ${shared.name}`) : ''
 
   return <>
     <PageHero title={<>Moments worth<br/><em>savouring.</em></>} text="A peek at the food, spaces and small moments that make us."/>
     <section className="gallery-grid section-pad">
       {items.map((item,i) => <button className={`gallery-item gallery-${i+1}`} key={item.key} onClick={() => setActive(i)} aria-label={item.isMemory ? 'View guest memory' : `View ${item.title}`}><Photo src={item.src} alt={item.isMemory ? 'Guest memory' : item.title} label={item.isMemory ? 'Guest memory' : item.title}/>{!item.isMemory && <span className="gallery-caption"><strong>{item.title}</strong><small>View photo</small></span>}</button>)}
     </section>
+    {memories.length > visible && <div className="gallery-more"><button className="button button-outline" onClick={() => setVisible(count => count + PAGE_SIZE)}>Load more memories <ArrowRight size={16}/></button></div>}
 
     <section className="memory-section section-pad">
       <div className="memory-heading">
@@ -133,8 +164,9 @@ export default function Gallery() {
 
       <form className="memory-form" onSubmit={submitMemory}>
         <div className="memory-upload" onClick={() => fileRef.current?.click()}>
-          {memoryPreview ? <><img src={memoryPreview} alt="Selected memory preview"/><button type="button" className="memory-remove" onClick={event => { event.stopPropagation(); setMemoryFile(null); setMemoryPreview(''); if (fileRef.current) fileRef.current.value = '' }} aria-label="Remove selected photo"><X size={16}/></button></> : <><span className="memory-upload-icon"><Camera size={24}/></span><strong>Add your photo</strong><small>JPG or PNG · up to 5 MB</small></>}
+          {memoryPreview ? <><img src={memoryPreview} alt="Selected memory preview"/><button type="button" className="memory-remove" onClick={event => { event.stopPropagation(); setMemoryFile(null); setMemoryPreview(''); if (fileRef.current) fileRef.current.value = '' }} aria-label="Remove selected photo"><X size={16}/></button></> : <><span className="memory-upload-icon"><Camera size={24}/></span><strong>Add your photo</strong><small>JPG, PNG or WebP · up to 15 MB</small></>}
         </div>
+        <input ref={honeyRef} className="hp-field" type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true"/>
         <input ref={fileRef} className="memory-file" type="file" accept="image/jpeg,image/png,image/webp" onChange={choosePhoto} aria-label="Choose a photo"/>
         <div className="memory-fields">
           <span className="eyebrow">POST A MEMORY</span>
@@ -150,7 +182,7 @@ export default function Gallery() {
     </section>
 
     {active !== null && <div className="preview-backdrop gallery-backdrop" role="presentation" onMouseDown={() => setActive(null)}>
-      <section className="gallery-preview" role="dialog" aria-modal="true" aria-label={items[active].isMemory ? `Memory from ${items[active].name}` : items[active].title} onMouseDown={e => e.stopPropagation()}>
+      <section className="gallery-preview" role="dialog" aria-modal="true" aria-label={items[active].isMemory ? `Memory from ${items[active].name}` : items[active].title} onMouseDown={e => e.stopPropagation()} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
         <button className="preview-close icon-button" onClick={() => setActive(null)} aria-label="Close gallery"><X/></button>
         <button className="gallery-arrow gallery-prev" onClick={() => move(-1)} aria-label="Previous photo"><ChevronLeft/></button>
         <img src={items[active].full || items[active].src} alt={items[active].isMemory ? `Memory from ${items[active].name}` : items[active].title}/>
@@ -158,7 +190,7 @@ export default function Gallery() {
         <div className="gallery-preview-caption">
           <span className="eyebrow">{active + 1} / {items.length}</span>
           {items[active].isMemory
-            ? <><h2>{items[active].name}</h2><p>{items[active].message}</p><small className="gallery-preview-date">Shared {items[active].date}</small></>
+            ? <><h2>{items[active].name}</h2><p>{items[active].message}</p><small className="gallery-preview-date">Shared {items[active].date}</small><a className="gallery-report" href={waLink(`Hello Blooms n Blossoms! I’d like to report a photo in the gallery (ref: ${items[active].publicId}).`)} target="_blank" rel="noopener noreferrer">Report this photo</a></>
             : <><h2>{items[active].title}</h2><p>{items[active].detail}</p></>}
         </div>
       </section>

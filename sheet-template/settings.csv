@@ -1,0 +1,5 @@
+key,value,notes
+opening_hours,Mon–Sat 08:00–17:00 | Sun closed,EXAMPLE ONLY - replace with your real hours. Use | to start a new line.
+location,"Ndola, Zambia",Street address or area shown in the footer and contact page.
+phone,,Optional. Shown as a tap-to-call link.
+whatsapp_number,,Full number with country code and no + or spaces e.g. 2609XXXXXXXX. If blank the number in data.js is used.

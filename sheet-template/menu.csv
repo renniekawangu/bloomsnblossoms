@@ -1,0 +1,9 @@
+name,category,description,price,image,tag,available
+Classic Cappuccino,Coffee,Rich espresso finished with silky steamed milk.,55,coffee.webp,Guest favourite,yes
+Iced Vanilla Latte,Coffee,"Chilled espresso, milk and a touch of vanilla.",65,iced-coffee.webp,,yes
+Fresh Garden Breakfast,Breakfast,A relaxed breakfast plate to start the day.,95,breakfast.webp,Popular,yes
+Blossom Pancakes,Breakfast,Fluffy pancakes with seasonal toppings.,85,pancakes.webp,,yes
+Café Sandwich,Light bites,A freshly prepared sandwich with a side salad.,75,sandwich.webp,,yes
+Garden Salad,Light bites,"A crisp, colourful mix of fresh ingredients.",80,salad.webp,,yes
+Slice of Cake,Desserts,A little something sweet for your day.,50,cake.webp,Sweet treat,yes
+Fresh Juice,Drinks,A refreshing juice served chilled.,40,juice.webp,,yes

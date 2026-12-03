@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { Route, Routes } from 'react-router-dom'
 import { ArrowUpRight } from 'lucide-react'
 
@@ -8,20 +8,22 @@ import CartDrawer from './components/CartDrawer'
 import PageHero from './components/PageHero'
 
 import Home from './pages/Home'
-import Menu from './pages/Menu'
-import About from './pages/About'
-import Gallery from './pages/Gallery'
-import Reservations from './pages/Reservations'
-import Contact from './pages/Contact'
-import { WHATSAPP_NUMBER } from './data'
+import { useContent } from './content'
 
-const waLink = message => `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`
+// Other pages load only when visited, so the first page opens faster on slow connections.
+const Menu = lazy(() => import('./pages/Menu'))
+const About = lazy(() => import('./pages/About'))
+const Gallery = lazy(() => import('./pages/Gallery'))
+const Reservations = lazy(() => import('./pages/Reservations'))
+const Contact = lazy(() => import('./pages/Contact'))
 
 export default function App() {
+  const { waLink } = useContent()
   const [cart,setCart] = useState({})
   const [drawer,setDrawer] = useState(false)
   const count = Object.values(cart).reduce((sum,item) => sum + item.qty, 0)
   const add = item => {
+    if (item.soldOut) return
     setCart(old => ({...old, [item.id]: {...item, qty: (old[item.id]?.qty || 0) + 1}}))
     setDrawer(true)
   }
@@ -29,6 +31,7 @@ export default function App() {
   return <>
     <Header cartCount={count} openCart={() => setDrawer(true)}/>
     <main>
+      <Suspense fallback={<div className="page-loading" aria-busy="true"/>}>
       <Routes>
         <Route path="/" element={<Home add={add}/>}/>
         <Route path="/menu" element={<Menu add={add}/>}/>
@@ -38,6 +41,7 @@ export default function App() {
         <Route path="/contact" element={<Contact/>}/>
         <Route path="*" element={<PageHero eyebrow="OOPS" title={<>This page has<br/><em>blossomed away.</em></>} text="The page you're looking for isn't here."/>}/>
       </Routes>
+      </Suspense>
     </main>
     <Footer/>
     {drawer && <CartDrawer cart={cart} setCart={setCart} close={() => setDrawer(false)}/>} 

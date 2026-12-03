@@ -2,23 +2,24 @@ import { useState } from 'react'
 import { ArrowRight, Check } from 'lucide-react'
 import PageHero from '../components/PageHero'
 import Photo from '../components/Photo'
-import { WHATSAPP_NUMBER } from '../data'
+import { useContent } from '../content'
 
 export default function Reservations() {
+  const { waLink } = useContent()
   const [form, setForm] = useState({name:'', phone:'', date:'', time:'', guests:'2', notes:''})
   const [sent, setSent] = useState(false)
   const update = e => setForm({...form,[e.target.name]:e.target.value})
   const submit = e => {
     e.preventDefault()
     const message = `Hello Blooms n Blossoms! I'd like to request a table reservation.\nName: ${form.name}\nPhone: ${form.phone}\nDate: ${form.date}\nTime: ${form.time}\nGuests: ${form.guests}\nSpecial requests: ${form.notes || 'None'}\n\nPlease confirm availability.`
-    window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`, '_blank', 'noopener,noreferrer')
+    window.open(waLink(message), '_blank', 'noopener,noreferrer')
     setSent(true)
   }
 
   return <>
     <PageHero eyebrow="SAVE YOURSELF A SEAT" title={<>Let's make it<br/><em>a date.</em></>} text="Planning a catch-up or a little celebration? Send us a reservation request."/>
     <section className="reservation-layout section-pad">
-      <div className="reservation-aside"><Photo src="/images/reservation-placeholder.jpg" alt="Reserved café table" label="Add a table setting photo"/><div className="reservation-aside-copy"><h3>We'll get the table ready.</h3><p>Fill in the details and we'll open WhatsApp with your request. Your booking is confirmed once the café replies.</p></div></div>
+      <div className="reservation-aside"><Photo src="/images/reservation-placeholder.webp" alt="Reserved café table" label="Add a table setting photo"/><div className="reservation-aside-copy"><h3>We'll get the table ready.</h3><p>Fill in the details and we'll open WhatsApp with your request. Your booking is confirmed once the café replies.</p></div></div>
       <form className="reservation-form" onSubmit={submit}>
         <span className="eyebrow">RESERVATION REQUEST</span><h2>Tell us a little more.</h2>
         <div className="form-grid">

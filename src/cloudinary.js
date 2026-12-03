@@ -31,6 +31,28 @@ export async function compressImage(file, maxSize = 1600, quality = 0.82) {
   }
 }
 
+// Simple per-device limits so one person can't flood the gallery. These are speed bumps, not real security:
+// someone determined can bypass them, so also use the Cloudinary-side protections in CONTENT-SETUP.md.
+const LOG_KEY = 'blooms-upload-log'
+const DAY = 24 * 60 * 60 * 1000
+const MAX_PER_DAY = 3
+const MIN_GAP = 30 * 1000
+
+const readLog = () => {
+  try { return (JSON.parse(localStorage.getItem(LOG_KEY)) || []).filter(t => Date.now() - t < DAY) } catch { return [] }
+}
+
+export function checkUploadAllowed() {
+  const log = readLog()
+  if (log.length >= MAX_PER_DAY) return { ok: false, reason: 'You’ve shared a few memories today. Please come back tomorrow to share more.' }
+  if (log.length && Date.now() - log[log.length - 1] < MIN_GAP) return { ok: false, reason: 'Please wait a moment before sharing another photo.' }
+  return { ok: true }
+}
+
+export function recordUpload() {
+  try { localStorage.setItem(LOG_KEY, JSON.stringify([...readLog(), Date.now()])) } catch {}
+}
+
 // Cloudinary context values must escape "=" and "|".
 const esc = value => String(value).replace(/([=|\\])/g, '\\$1')
 
@@ -61,7 +83,6 @@ export async function fetchApprovedMemories() {
   const { resources = [] } = await response.json()
   return resources
     .sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
-    .slice(0, 12)
     .map(r => {
       const ctx = r.context?.custom ?? r.context ?? {}
       return {

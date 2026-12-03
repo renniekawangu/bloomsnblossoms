@@ -17,3 +17,12 @@
 
 .gallery-preview-date{display:block;margin-top:14px;font-size:10px;text-transform:uppercase;letter-spacing:.8px;color:#9a958a}
 .gallery-preview-caption p{white-space:pre-line;overflow-wrap:anywhere}
+
+/* Added: editable content, lazy routes, gallery paging, upload protection */
+.page-loading{min-height:60vh}
+.text-button:disabled,.button:disabled{opacity:.5;cursor:not-allowed}
+.gallery-more{display:flex;justify-content:center;padding:0 22px 56px}
+.gallery-report{display:inline-block;margin-top:18px;margin-left:16px;font-size:11px;color:#9a958a;text-decoration:underline;text-underline-offset:3px}
+.hp-field{position:absolute!important;left:-9999px;width:1px;height:1px;opacity:0;pointer-events:none}
+.gallery-preview{touch-action:pan-y}
+.contact-details a,.footer a[href^="tel:"]{color:inherit}

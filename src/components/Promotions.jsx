@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, ArrowUpRight, CalendarDays, Tag } from 'lucide-react'
+import { ArrowUpRight, CalendarDays, Tag } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useContent } from '../content'
 import Photo from './Photo'
@@ -66,8 +66,6 @@ export default function Promotions() {
         </div>
       </article>
       {promotions.length > 1 && <>
-        <button className="promotion-arrow promotion-arrow-prev" type="button" aria-label="Previous promotion" onClick={() => goTo(current - 1)}><ArrowLeft size={18}/></button>
-        <button className="promotion-arrow promotion-arrow-next" type="button" aria-label="Next promotion" onClick={() => goTo(current + 1)}><ArrowRight size={18}/></button>
         <div className="promotion-indicators" aria-label="Choose promotion">{promotions.map((item, index) => <button key={item.id} type="button" className={index === current ? 'active' : ''} aria-label={`Show promotion ${index + 1}: ${item.title}`} aria-current={index === current ? 'true' : undefined} onClick={() => goTo(index)}/>)}</div>
       </>}
     </div>

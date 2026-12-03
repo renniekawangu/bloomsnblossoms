@@ -212,4 +212,7 @@ button:focus:not(:focus-visible),a:focus:not(:focus-visible){outline:none}
   .gallery-caption small{font-size:9px}
   .memory-section{scroll-margin-top:82px}
   .memory-choose{min-height:42px}
+  .gallery-grid{grid-auto-flow:dense;grid-auto-rows:min(42vw,160px)}
+  .gallery-grid .gallery-item:nth-child(6n + 1){grid-row:span 2!important}
+  .gallery-grid .gallery-item:nth-child(6n + 4){grid-column:span 2!important}
 }

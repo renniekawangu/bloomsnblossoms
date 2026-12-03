@@ -1,7 +1,7 @@
 import { lazy, Suspense, useState } from 'react'
 import { Route, Routes, useLocation } from 'react-router-dom'
 import { useEffect } from 'react'
-import { ArrowUpRight } from 'lucide-react'
+import { MessageCircle } from 'lucide-react'
 
 import Header from './components/Header'
 import Footer from './components/Footer'
@@ -49,6 +49,7 @@ function PageMetadata() {
 
 export default function App() {
   const { waLink } = useContent()
+  const routeLocation = useLocation()
   const [cart,setCart] = useState({})
   const [drawer,setDrawer] = useState(false)
   const count = Object.values(cart).reduce((sum,item) => sum + item.qty, 0)
@@ -56,16 +57,23 @@ export default function App() {
     if (item.soldOut) return
     setCart(old => ({...old, [item.id]: {...item, qty: (old[item.id]?.qty || 0) + 1}}))
   }
+  const changeQty = (id, delta) => setCart(old => {
+    const next = { ...old }
+    if (!next[id]) return old
+    next[id] = { ...next[id], qty: next[id].qty + delta }
+    if (next[id].qty <= 0) delete next[id]
+    return next
+  })
 
   return <>
     <a className="skip-link" href="#main-content">Skip to content</a>
     <PageMetadata/>
-    <Header cartCount={count} openCart={() => setDrawer(true)}/>
+    <Header cartCount={count} cartTotal={Object.values(cart).reduce((sum,item)=>sum+item.price*item.qty,0)} openCart={() => setDrawer(true)}/>
     <main id="main-content">
       <Suspense fallback={<div className="page-loading" aria-busy="true"/>}>
       <Routes>
-        <Route path="/" element={<Home add={add}/>}/>
-        <Route path="/menu" element={<Menu add={add}/>}/>
+        <Route path="/" element={<Home add={add} cart={cart} changeQty={changeQty}/>}/>
+        <Route path="/menu" element={<Menu add={add} cart={cart} changeQty={changeQty}/>}/>
         <Route path="/about" element={<About/>}/>
         <Route path="/gallery" element={<Gallery/>}/>
         <Route path="/reservations" element={<Reservations/>}/>
@@ -75,7 +83,11 @@ export default function App() {
       </Suspense>
     </main>
     <Footer/>
-    {drawer && <CartDrawer cart={cart} setCart={setCart} close={() => setDrawer(false)}/>} 
-    <a className="floating-whatsapp" href={waLink('Hello Blooms n Blossoms!')} target="_blank" rel="noreferrer" aria-label="Chat with us on WhatsApp">WhatsApp <ArrowUpRight size={16}/></a>
+    {drawer && <CartDrawer cart={cart} setCart={setCart} close={() => setDrawer(false)}/>}
+    {count > 0 && routeLocation.pathname === '/menu' && <button className="mobile-order-bar" onClick={() => setDrawer(true)} aria-label={`View order, ${count} items`}>
+      <span>View order · {count} {count === 1 ? 'item' : 'items'}</span>
+      <strong>K{Object.values(cart).reduce((sum,item)=>sum+item.price*item.qty,0).toFixed(2)}</strong>
+    </button>}
+    {!['/reservations','/contact'].includes(routeLocation.pathname) && <a className="floating-whatsapp" href={waLink('Hello Blooms n Blossoms!')} target="_blank" rel="noreferrer" aria-label="Chat with us on WhatsApp"><MessageCircle size={22}/></a>}
   </>
 }

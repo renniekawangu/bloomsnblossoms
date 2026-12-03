@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import { ArrowUpRight, Menu as MenuIcon, X, ShoppingBag } from 'lucide-react'
 
-export default function Header({ cartCount, openCart }) {
+export default function Header({ cartCount, cartTotal = 0, openCart }) {
   const [open, setOpen] = useState(false)
   const location = useLocation()
   useEffect(() => setOpen(false), [location.pathname])
@@ -18,9 +18,9 @@ export default function Header({ cartCount, openCart }) {
         <Link className="nav-reserve" to="/reservations">Reserve a table <ArrowUpRight size={15}/></Link>
       </nav>
       <div className="nav-actions">
-        <button type="button" className="cart-link" onClick={openCart} aria-label={`Open cart, ${cartCount} items`}>
+        <button type="button" className="cart-link" onClick={openCart} aria-label={`Open cart, ${cartCount} items, total K${Number(cartTotal).toFixed(2)}`}>
           <ShoppingBag size={19}/>
-          {cartCount > 0 && <span>{cartCount}</span>}
+          {cartCount > 0 && <><span>{cartCount}</span><strong className="cart-total-label">K{Number(cartTotal).toFixed(0)}</strong></>}
         </button>
         <button type="button" className="menu-toggle" onClick={() => setOpen(!open)} aria-expanded={open} aria-controls="primary-navigation" aria-label={open ? "Close navigation" : "Open navigation"}>{open ? <X/> : <MenuIcon/>}</button>
       </div>

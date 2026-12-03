@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
-import { Plus, X, ArrowRight } from 'lucide-react'
+import { Plus, Minus, X, ArrowRight } from 'lucide-react'
 import Photo from './Photo'
 
 const money = n => `K${Number(n).toFixed(2)}`
 
-export default function ProductCard({ item, add }) {
+export default function ProductCard({ item, add, qty = 0, changeQty }) {
   const [preview, setPreview] = useState(false)
   const sold = Boolean(item.soldOut)
+  const hasPhoto = Boolean(item.image && !/\.svg$/i.test(item.image))
   const closeRef = useRef(null)
 
   useEffect(() => {
@@ -30,16 +31,18 @@ export default function ProductCard({ item, add }) {
 
   return <>
     <article className="product-card">
-      <button className="product-photo product-photo-button" onClick={() => setPreview(true)} aria-label={`Preview ${item.name}`}>
+      {hasPhoto && <button className="product-photo product-photo-button" onClick={() => setPreview(true)} aria-label={`Preview ${item.name}`}>
         <Photo src={item.image} alt={item.name} label="Product photo"/>
-      </button>
+      </button>}
       <div className="product-info">
         {(sold || item.tag) && <span className="product-tag">{sold ? 'Sold out' : item.tag}</span>}
         <div className="product-title-row"><h3>{item.name}</h3><strong>{money(item.price)}</strong></div>
         <p>{item.description}</p>
         <div className="product-actions">
-          <button className="text-button" onClick={() => setPreview(true)}>View details <ArrowRight size={15}/></button>
-          <button className="text-button" onClick={() => add(item)} disabled={sold}>{sold ? 'Sold out' : <>Add to order <Plus size={15}/></>}</button>
+          <button className="text-button" aria-label={`View details for ${item.name}`} onClick={() => setPreview(true)}>View details <ArrowRight size={15}/></button>
+          {qty > 0 ? <div className="card-stepper" aria-label={`${item.name}, quantity ${qty}`}>
+            <button type="button" onClick={() => changeQty?.(item.id, -1)} aria-label={`Remove one ${item.name}`}><Minus size={14}/></button><strong>{qty}</strong><button type="button" onClick={() => changeQty?.(item.id, 1)} aria-label={`Add one ${item.name}`}><Plus size={14}/></button>
+          </div> : <button className="add-button" onClick={() => add(item)} disabled={sold}>{sold ? 'Sold out' : <>Add to order <Plus size={15}/></>}</button>}
         </div>
       </div>
     </article>
@@ -47,7 +50,7 @@ export default function ProductCard({ item, add }) {
     {preview && <div className="preview-backdrop" role="presentation" onMouseDown={() => setPreview(false)}>
       <section className="menu-preview" role="dialog" aria-modal="true" aria-labelledby={`product-title-${item.id}`} aria-label={`${item.name} details`} onMouseDown={e => e.stopPropagation()}>
         <button ref={closeRef} className="preview-close icon-button" onClick={() => setPreview(false)} aria-label="Close preview"><X/></button>
-        <div className="menu-preview-image"><Photo src={item.image} alt={item.name} label="Product photo"/></div>
+        {hasPhoto && <div className="menu-preview-image"><Photo src={item.image} alt={item.name} label="Product photo"/></div>}
         <div className="menu-preview-copy">
           {(sold || item.tag) && <span className="product-tag">{sold ? 'Sold out' : item.tag}</span>}
           <span className="eyebrow">{item.category}</span>
@@ -60,7 +63,7 @@ export default function ProductCard({ item, add }) {
           {item.dietary && <div className="product-detail-block"><strong>Dietary information</strong><p>{item.dietary}</p></div>}
           {item.allergens && <div className="product-detail-block"><strong>Allergen information</strong><p>{item.allergens}</p></div>}
           <p className="preview-note">Prepared fresh for you. Availability and final price should be confirmed with the café.</p>
-          <button className="button button-dark" disabled={sold} onClick={() => { add(item); setPreview(false) }}>{sold ? 'Sold out' : <>Add to order <Plus size={16}/></>}</button>
+          {qty > 0 ? <div className="card-stepper preview-stepper"><button type="button" onClick={() => changeQty?.(item.id, -1)} aria-label={`Remove one ${item.name}`}><Minus size={14}/></button><strong>{qty}</strong><button type="button" onClick={() => changeQty?.(item.id, 1)} aria-label={`Add one ${item.name}`}><Plus size={14}/></button></div> : <button className="button button-dark" disabled={sold} onClick={() => { add(item); setPreview(false) }}>{sold ? 'Sold out' : <>Add to order <Plus size={16}/></>}</button>}
         </div>
       </section>
     </div>}

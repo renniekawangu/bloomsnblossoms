@@ -27,7 +27,7 @@ export default function Promotions() {
     document.addEventListener('visibilitychange', onVisibilityChange)
     const interval = window.setInterval(() => {
       setCurrent(index => (index + 1) % promotions.length)
-    }, 5000)
+    }, 9000)
 
     return () => {
       window.clearInterval(interval)

@@ -125,11 +125,9 @@ export default function Gallery() {
   const getShareUrl = index => {
     const item = items[index]
     if (!item) return window.location.href
-    const url = new URL(window.location.href)
-    url.searchParams.delete('photo')
-    url.searchParams.delete('memory')
-    url.searchParams.set(item.isMemory ? 'memory' : 'photo', item.isMemory ? item.publicId : item.key)
-    return url.toString()
+    const shareUrl = new URL('/api/share', window.location.origin)
+    shareUrl.searchParams.set(item.isMemory ? 'memory' : 'photo', item.isMemory ? item.publicId : item.key)
+    return shareUrl.toString()
   }
 
   const nativeShare = async () => {

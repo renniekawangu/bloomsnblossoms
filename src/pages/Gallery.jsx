@@ -38,14 +38,17 @@ export default function Gallery() {
   const honeyRef = useRef(null)
   const touchStart = useRef(null)
   const galleryDialogRef = useRef(null)
+  const uploadSectionRef = useRef(null)
 
   // Guest memories sit in the same grid as the café's own photos. Their details only show in the preview.
   const approvedIds = new Set(approved.map(memory => memory.publicId))
   const memories = [...mine.filter(memory => !approvedIds.has(memory.publicId)), ...approved]
-  const items = useMemo(() => [
-    ...photos.map(photo => ({ key: photo.file, src: `/images/gallery/${photo.file}`, title: photo.title, detail: photo.detail })),
-    ...memories.slice(0, visible).map(memory => ({ key: `memory-${memory.publicId}`, publicId: memory.publicId, src: memory.photo, full: memory.full || memory.photo, isMemory: true, name: memory.name, message: memory.message, date: memory.date }))
-  ], [mine, approved, visible])
+  const items = useMemo(() => {
+    const caféPhotos = photos.map(photo => ({ key: photo.file, src: `/images/gallery/${photo.file}`, title: photo.title, detail: photo.detail }))
+    const guestMemories = memories.slice(0, visible).map(memory => ({ key: `memory-${memory.publicId}`, publicId: memory.publicId, src: memory.photo, full: memory.full || memory.photo, isMemory: true, name: memory.name, message: memory.message, date: memory.date }))
+    const communityStart = Math.min(3, caféPhotos.length)
+    return [...caféPhotos.slice(0, communityStart), ...guestMemories, ...caféPhotos.slice(communityStart)]
+  }, [mine, approved, visible])
 
   useEffect(() => {
     if (active === null) return
@@ -199,6 +202,11 @@ export default function Gallery() {
 
   const updateMemory = event => setMemoryForm(old => ({ ...old, [event.target.name]: event.target.value }))
 
+  const showUploadForm = () => {
+    uploadSectionRef.current?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' })
+    window.setTimeout(() => uploadSectionRef.current?.querySelector('h2')?.focus(), 450)
+  }
+
   const choosePhoto = event => {
     const file = event.target.files?.[0]
     if (!file) return
@@ -255,6 +263,9 @@ export default function Gallery() {
 
       setShared({ name: memory.name })
       resetForm()
+      window.setTimeout(() => {
+        document.getElementById(`gallery-memory-${publicId}`)?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' })
+      }, 0)
     } catch (err) {
       setError(err?.message || 'Something went wrong. Please try again.')
     } finally {
@@ -274,22 +285,24 @@ export default function Gallery() {
   }, [memories, visible])
 
   return <>
-    <PageHero title={<>Moments worth<br/><em>savouring.</em></>} text="A peek at the food, spaces and small moments that make us."/>
+    <PageHero title={<>Moments worth<br/><em>savouring.</em></>} text="A peek at the food, spaces and small moments that make us.">
+      <button type="button" className="button button-dark gallery-hero-action" onClick={showUploadForm}>Share your moment <Camera size={17}/></button>
+    </PageHero>
     <section className="gallery-grid section-pad">
-      {items.map((item,i) => <button className={`gallery-item gallery-${i+1}`} key={item.key} onClick={() => setActive(i)} aria-label={item.isMemory ? 'View guest memory' : `View ${item.title}`}><Photo src={item.src} alt={item.isMemory ? 'Guest memory' : item.title} label={item.isMemory ? 'Guest memory' : item.title}/>{!item.isMemory && <span className="gallery-caption"><strong>{item.title}</strong><small>View photo</small></span>}</button>)}
+      {items.map((item,i) => <button id={item.isMemory ? `gallery-memory-${item.publicId}` : undefined} className={`gallery-item gallery-${i+1}${item.isMemory ? ' gallery-memory-item' : ''}`} key={item.key} onClick={() => setActive(i)} aria-label={item.isMemory ? `View memory shared by ${item.name}` : `View ${item.title}`}><Photo src={item.src} alt={item.isMemory ? `Memory shared by ${item.name}` : item.title} label={item.isMemory ? 'Guest memory' : item.title}/><span className="gallery-caption">{item.isMemory ? <strong>Shared by {item.name}</strong> : <strong>{item.title}</strong>}<small>{item.isMemory ? 'View memory' : 'View photo'}</small></span></button>)}
     </section>
     {memories.length > visible && <div className="gallery-more"><button className="button button-outline" onClick={() => setVisible(count => count + PAGE_SIZE)}>Load more memories <ArrowRight size={16}/></button></div>}
 
-    <section className="memory-section section-pad">
+    <section className="memory-section section-pad" ref={uploadSectionRef} aria-labelledby="share-memory-title">
       <div className="memory-heading">
-        <div><span className="eyebrow">YOUR BLOOMS MOMENT</span><h2>Leave a little<br/><em>memory behind.</em></h2></div>
-        <p>Share a photo from your visit and it will appear here for everyone to see.</p>
+        <div><span className="eyebrow">YOUR BLOOMS MOMENT</span><h2 id="share-memory-title" tabIndex="-1">Leave a little<br/><em>memory behind.</em></h2></div>
+        <p>Share a photo from your visit. Once uploaded, it joins our community gallery for everyone to enjoy.</p>
       </div>
 
 
-      <form className="memory-form" onSubmit={submitMemory}>
+      <form className="memory-form" onSubmit={submitMemory} aria-busy={sending}>
         <div className="memory-upload" onClick={() => fileRef.current?.click()}>
-          {memoryPreview ? <><img src={memoryPreview} alt="Selected memory preview"/><button type="button" className="memory-remove" onClick={event => { event.stopPropagation(); setMemoryFile(null); setMemoryPreview(''); if (fileRef.current) fileRef.current.value = '' }} aria-label="Remove selected photo"><X size={16}/></button></> : <><span className="memory-upload-icon"><Camera size={24}/></span><strong>Add your photo</strong><small>JPG, PNG or WebP · up to 15 MB</small></>}
+          {memoryPreview ? <><img src={memoryPreview} alt="Selected memory preview"/><button type="button" className="memory-remove" onClick={event => { event.stopPropagation(); setMemoryFile(null); setMemoryPreview(''); if (fileRef.current) fileRef.current.value = '' }} aria-label="Remove selected photo"><X size={16}/></button></> : <><span className="memory-upload-icon"><Camera size={24}/></span><strong>Add your photo</strong><small>JPG, PNG or WebP · up to 15 MB</small><button className="memory-choose button button-outline" type="button" onClick={event => { event.stopPropagation(); fileRef.current?.click() }}>Choose a photo</button></>}
         </div>
         <input ref={honeyRef} className="hp-field" type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true"/>
         <input ref={fileRef} className="memory-file" type="file" accept="image/jpeg,image/png,image/webp" onChange={choosePhoto} aria-label="Choose a photo"/>
@@ -300,6 +313,7 @@ export default function Gallery() {
           <label>Your memory<textarea required name="message" value={memoryForm.message} onChange={updateMemory} placeholder="A birthday, a coffee date, a quiet afternoon..." rows="4" /></label>
           <label className="memory-consent"><input type="checkbox" required/><span>I confirm this is my photo and I agree to it being shared with Blooms n Blossoms.</span></label>
           <button className="button button-dark submit-button" type="submit" disabled={!memoryFile || sending}>{sending ? 'Uploading…' : <>Share memory <ArrowRight size={17}/></>}</button>
+          <p className="memory-upload-status" role="status" aria-live="polite">{sending ? 'Preparing and uploading your photo…' : memoryFile ? 'Photo selected — add your note, then share it.' : 'Your photo will be compressed before upload to save mobile data.'}</p>
           {error && <p className="form-hint" role="alert">{error}</p>}
           {shared && <p className="form-hint"><Check size={15}/> Thank you, {shared.name}! Your memory has been added to the gallery above. <a href={whatsappNote} target="_blank" rel="noopener noreferrer">Let us know on WhatsApp</a></p>}
         </div>

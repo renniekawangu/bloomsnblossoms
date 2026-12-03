@@ -194,3 +194,22 @@ button:focus:not(:focus-visible),a:focus:not(:focus-visible){outline:none}
 @media (prefers-reduced-motion:reduce){
   .hero-copy,.hero-visual,.promotion-card{animation:none!important}
 }
+
+/* Community-first gallery */
+.gallery-hero-action{margin-top:26px}
+.gallery-memory-item .gallery-caption{background:linear-gradient(transparent,rgba(41,41,35,.84))}
+.gallery-memory-item .gallery-caption strong{font-size:12px}
+.memory-section{scroll-margin-top:100px}
+.memory-heading h2:focus-visible{outline-offset:7px}
+.memory-choose{margin-top:10px;background:rgba(248,245,239,.88)}
+.memory-upload-status{min-height:18px;margin:11px 0 0;color:#5f5b51;font-size:11px;line-height:1.5}
+.memory-fields .memory-upload-status{width:100%}
+
+@media(max-width:680px){
+  .gallery-hero-action{margin-top:20px}
+  .gallery-caption{padding:12px 11px}
+  .gallery-caption strong{font-size:11px}
+  .gallery-caption small{font-size:9px}
+  .memory-section{scroll-margin-top:82px}
+  .memory-choose{min-height:42px}
+}
